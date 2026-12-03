@@ -13,12 +13,12 @@ button,input{font:inherit}.shell{width:min(1700px,100%);margin:0 auto;background
 .brand{display:flex;align-items:baseline;gap:9px;margin-right:auto}.toolbar-title{font-weight:900;letter-spacing:.06em;font-size:15px}.subtitle{font-size:12px;color:var(--muted)}
 .control,.tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:8px 12px;border:1px solid #d6d6d1;border-radius:10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.04);font-weight:700;font-size:13px;cursor:pointer;user-select:none}.tool-btn:hover,.control:hover{border-color:#a9a9a2}.tool-btn:active{transform:translateY(1px)}
 .switch{position:relative;width:46px;height:25px;flex:0 0 auto}.switch input{position:absolute;opacity:0;pointer-events:none}.slider{position:absolute;inset:0;border-radius:99px;background:#aaa;cursor:pointer;transition:.18s}.slider:before{content:"";position:absolute;width:19px;height:19px;top:3px;left:3px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);transition:.18s}.switch input:checked+.slider:before{transform:translateX(21px)}.switch.dimensions input:checked+.slider{background:#1e63db}.switch.walls input:checked+.slider{background:var(--orange)}.switch.doors input:checked+.slider{background:var(--red)}.switch.grid input:checked+.slider{background:#777}.switch.legend-toggle input:checked+.slider{background:#2e7d62}
-.plan-stage{position:relative;flex:1;min-height:0;background:#deddd7;overflow:hidden;touch-action:none}.plan-wrap{position:absolute;inset:0;overflow:hidden;cursor:grab}.plan-wrap.dragging{cursor:grabbing}
+.plan-stage{position:relative;flex:1;min-height:50vh;background:#deddd7;overflow:hidden;touch-action:none}.plan-wrap{position:absolute;inset:0;overflow:hidden;cursor:grab}.plan-wrap.dragging{cursor:grabbing}
 svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa);user-select:none}.grid-minor{fill:none;stroke:#d8dde4;stroke-width:1;opacity:.36}.grid-major{fill:none;stroke:#bbc3ce;stroke-width:1.3;opacity:.42}
 .wall{fill:none;stroke-linecap:square;stroke-linejoin:miter}.exterior{stroke:var(--blue);stroke-width:14}.permanent{stroke:var(--green);stroke-width:14}.changeable{stroke:var(--orange);stroke-width:12}.door-line{stroke:var(--red);stroke-width:8;fill:none}.door-arc{stroke:var(--red);stroke-width:5;fill:none}.room-label{font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;font-size:26px;font-weight:700;text-anchor:middle;letter-spacing:.04em;cursor:pointer}.room-underline{stroke:#111;stroke-width:2.5;pointer-events:none}.stair{stroke:#111;stroke-width:2;fill:none}.dimension{stroke:#111;stroke-width:1.8;fill:none}.dimension text,.dim-text{fill:#111;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;font-size:24px;font-weight:650;stroke:none}.guide{stroke:#111;stroke-width:1.4}.tick{stroke:#111;stroke-width:2}.small{font-size:20px}.is-hidden{opacity:0!important;pointer-events:none}.is-deleted{display:none!important}.layer{transition:opacity .18s ease}#grid-layer{transition:opacity .18s ease}
 .room-zone{fill:transparent;stroke:transparent;stroke-width:4;cursor:pointer;transition:.18s}.room-zone:hover{fill:rgba(30,99,219,.06);stroke:rgba(30,99,219,.35)}.room-zone.selected{fill:rgba(30,99,219,.11);stroke:#1e63db;filter:url(#roomGlow)}
 .legend-panel{position:absolute;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:11px 16px;max-width:min(760px,calc(100% - 32px));padding:11px 14px;background:rgba(255,255,255,.92);border:1px solid #d3d3cc;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.10);font-size:12px;color:#333;backdrop-filter:blur(8px);transition:.18s}.legend-item{display:flex;align-items:center;gap:7px}.swatch{width:25px;height:7px;border-radius:5px}.room-info{position:absolute;right:16px;bottom:16px;max-width:320px;padding:11px 14px;background:rgba(25,25,25,.88);color:white;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.16);font-size:13px;opacity:0;transform:translateY(6px);pointer-events:none;transition:.18s}.room-info.show{opacity:1;transform:none}
-.zoom-dock{position:absolute;right:16px;top:16px;display:grid;grid-template-columns:repeat(2,44px);gap:7px}.zoom-dock .tool-btn{padding:0;min-height:44px;font-size:20px;background:rgba(255,255,255,.94)}.zoom-readout{grid-column:1/-1;text-align:center;background:rgba(255,255,255,.94);border:1px solid #d6d6d1;border-radius:9px;padding:5px;font-weight:800;font-size:12px}
+.zoom-dock{position:absolute;right:16px;top:16px;display:grid;grid-template-columns:repeat(2,44px);gap:7px}.zoom-dock .tool-btn{padding:0;min-height:44px;font-size:20px;background:rgba(255,255,255,.94)}.zoom-readout{pointer-events:none;grid-column:1/-1;text-align:center;background:rgba(255,255,255,.94);border:1px solid #d6d6d1;border-radius:9px;padding:5px;font-weight:800;font-size:12px}
 .help{padding:7px 16px;border-top:1px solid #d3d3ce;background:#f6f5f0;color:#686863;font-size:12px;text-align:center}
 @media(max-width:900px){.subtitle{display:none}.toolbar{padding:9px}.control,.tool-btn{min-height:40px;padding:7px 10px}.control>span:first-child{font-size:11px}.brand{width:100%;margin:0}.toolbar-title{font-size:14px}.legend-panel{right:16px;bottom:12px}.room-info{left:16px;right:auto;bottom:90px}.help{display:none}}
 @media(max-width:560px){.toolbar{gap:6px}.control{flex:1 1 calc(50% - 6px);justify-content:space-between}.toolbar>.tool-btn{flex:1 1 auto}.zoom-dock{top:10px;right:10px}.legend-panel{font-size:11px;gap:8px 10px}.plan-stage{min-height:65vh}}
@@ -49,6 +49,18 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .clear-entry{stroke-width:3}
 .clear-text{fill:#005457;font:800 15px system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3;stroke-linejoin:round}
 .clear-legend{flex-basis:100%;line-height:1.35}
+.scale-tools{display:flex;gap:6px;align-items:center}
+.scale-tag{font-size:12px;color:#005457;font-weight:700}
+.scale-dialog{max-width:min(340px,calc(100% - 24px));border:1px solid #bbb;border-radius:12px;padding:18px}
+.scale-dialog::backdrop{background:#0006}
+.scale-dialog h2{font-size:16px;margin:0 0 8px}
+.scale-dialog p{font-size:13px;margin:6px 0}
+.scale-dialog input{width:100%;margin:6px 0;padding:8px}
+.scale-actions{display:flex;gap:8px;justify-content:flex-end}
+#scale-prompt{position:absolute;z-index:7;top:12px;left:12px;max-width:calc(100% - 132px);padding:8px;background:#fff;border:1px solid #00686b;border-radius:8px;color:#005457;font-size:12px;font-weight:700}
+#scale-prompt button{margin-top:4px}
+@media(max-width:560px){.scale-tools{width:100%}.scale-tools .tool-btn{min-height:34px}.selection-panel{bottom:130px}}
+@media print{.selection-panel,#scale-prompt{display:none!important}}
 .clear-legend[hidden]{display:none}
 .clear-legend .swatch{background:#008f9030;border:1px dashed #00686b;flex:none}
 .clear-legend a{color:#005457}
@@ -85,6 +97,11 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <button class="tool-btn" id="redo" title="Redo">REDO</button>
     <button class="tool-btn" id="save-layout" title="Save this layout in this browser">SAVE</button>
   </div>
+  <div class="scale-tools" aria-label="Drawing scale">
+    <button class="tool-btn" id="calibrate-scale">SET SCALE</button>
+    <button class="tool-btn" id="reset-scale" hidden>RESET SCALE</button>
+    <span class="scale-tag" id="scale-status"></span>
+  </div>
   <button class="tool-btn" id="reset-view" title="Reset zoom and pan">RESET VIEW</button>
   <button class="tool-btn" id="print-plan" title="Print or save as PDF">PRINT / PDF</button>
 </header>
@@ -103,8 +120,9 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect id="grid-layer" x="0" y="0" width="1600" height="1040" fill="url(#majorGrid)" />
   <g id="viewport">
+    <rect id="grid-layer" x="-2400" y="-1800" width="6400" height="4800" fill="url(#majorGrid)" pointer-events="none" />
+    <g id="scale-preview" pointer-events="none"></g>
       <!-- Permanent walls -->
       <g id="permanent-layer">
         <!-- blue exterior outline -->
@@ -312,6 +330,17 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <button class="tool-btn danger" id="delete-selected">DELETE</button>
     <div class="selection-clearance" id="selection-clearance" hidden></div>
   </div>
+  <div id="scale-prompt" hidden><div id="scale-instruction" role="status"></div><button class="tool-btn" id="cancel-scale">CANCEL</button></div>
+  <dialog class="scale-dialog" id="scale-dialog" aria-labelledby="scale-heading">
+    <form id="scale-form">
+      <h2 id="scale-heading">Set the drawing scale</h2>
+      <p>Enter the measured distance between the two points. Use points in the room you’re planning; the original drawing is not uniformly scaled.</p>
+      <label for="scale-inches">Distance in inches</label>
+      <input id="scale-inches" type="number" min="0.1" max="10000" step="any" required>
+      <p id="scale-error" role="alert" hidden>That scale is out of range. Check the two points and the distance.</p>
+      <div class="scale-actions"><button class="tool-btn" id="cancel-scale-form" type="button">Cancel</button><button class="tool-btn" type="submit">Apply scale</button></div>
+    </form>
+  </dialog>
   <div class="mode-tip" id="mode-tip"></div>
   <div class="zoom-dock" aria-label="Zoom controls"><button class="tool-btn" id="zoom-in" aria-label="Zoom in">+</button><button class="tool-btn" id="zoom-out" aria-label="Zoom out">−</button><div class="zoom-readout" id="zoom-readout">100%</div></div>
   <div class="legend-panel" id="legend-panel">
@@ -319,7 +348,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <div class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Exterior walls</div>
     <div class="legend-item"><span class="swatch" style="background:var(--orange)"></span>Changeable interior walls</div>
     <div class="legend-item"><span class="swatch" style="background:var(--red)"></span>Doors</div>
-    <div class="legend-item clear-legend" id="clearance-legend"><span class="swatch"></span><span>Fixture clearance guides are approximate on this sketch. Verify dimensions between finished surfaces. <a href="https://shop.iccsafe.org/media/wysiwyg/material/4117S24-Sample.pdf#page=8" target="_blank" rel="noopener noreferrer">2024 IRC R327</a></span></div>
+    <div class="legend-item clear-legend" id="clearance-legend"><span class="swatch"></span><span>Guides share one scale. Set it using a measured span near your fixtures. Original walls are schematic; verify between finished surfaces. <a href="https://shop.iccsafe.org/media/wysiwyg/material/4117S24-Sample.pdf#page=8" target="_blank" rel="noopener noreferrer">2024 IRC R327</a></span></div>
   </div>
   <div class="room-info" id="room-info" role="status"></div>
 </main>
@@ -328,13 +357,17 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 <script>
 const svg=document.getElementById('floor-plan'), viewport=document.getElementById('viewport'), wrap=document.getElementById('plan-wrap');
 const NS='http://www.w3.org/2000/svg';
-const state={scale:1,x:0,y:0,min:.55,max:4,pointers:new Map(),pinchDistance:null,mode:'select',wallStart:null,selected:null,drag:null,history:[],future:[],snap:25};
+const DEFAULT_SCALE=1250/316.5;
+const state={scale:1,x:0,y:0,min:.55,max:8,pointers:new Map(),pinchDistance:null,pinchCenter:null,mode:'select',wallStart:null,selected:null,drag:null,history:[],future:[],guideUnit:DEFAULT_SCALE,calibrated:false,calibration:null};
 const byId=id=>document.getElementById(id);
 const saved=JSON.parse(localStorage.getItem('floorPlanSettings')||'{}');
+if(Number.isFinite(saved.guideUnit)&&saved.guideUnit>=.25&&saved.guideUnit<=80){
+  state.guideUnit=saved.guideUnit;state.calibrated=true;
+}
 
 function saveSettings(){localStorage.setItem('floorPlanSettings',JSON.stringify({
   dimensions:byId('toggle-dimensions').checked,walls:byId('toggle-walls').checked,
-  doors:byId('toggle-doors').checked,grid:byId('toggle-grid').checked,legend:byId('toggle-legend').checked,clearances:byId('toggle-clearances').checked
+  doors:byId('toggle-doors').checked,grid:byId('toggle-grid').checked,legend:byId('toggle-legend').checked,clearances:byId('toggle-clearances').checked,guideUnit:state.calibrated?state.guideUnit:null
 }))}
 function bindToggle(id,target){const c=byId(id),el=byId(target),key=id.replace('toggle-','');
   if(saved[key]!==undefined)c.checked=saved[key];
@@ -355,9 +388,62 @@ updateClearanceVisibility();
 function apply(){viewport.setAttribute('transform',`translate(${state.x} ${state.y}) scale(${state.scale})`);byId('zoom-readout').textContent=Math.round(state.scale*100)+'%'}
 function zoomAt(factor,cx=800,cy=520){const next=Math.max(state.min,Math.min(state.max,state.scale*factor)),ratio=next/state.scale;state.x=cx-(cx-state.x)*ratio;state.y=cy-(cy-state.y)*ratio;state.scale=next;apply()}
 function resetView(){state.scale=1;state.x=0;state.y=0;apply()}
-byId('zoom-in').onclick=()=>zoomAt(1.2);byId('zoom-out').onclick=()=>zoomAt(1/1.2);byId('reset-view').onclick=resetView;byId('print-plan').onclick=()=>window.print();
-function svgPoint(clientX,clientY){const pt=svg.createSVGPoint();pt.x=clientX;pt.y=clientY;return pt.matrixTransform(viewport.getScreenCTM().inverse())}
-const snap=v=>Math.round(v/state.snap)*state.snap;
+function zoomButton(factor){const b=svg.getBoundingClientRect();const p=rootPoint(b.left+b.width/2,b.top+b.height/2);zoomAt(factor,p.x,p.y)}
+byId('zoom-in').onclick=()=>zoomButton(1.2);byId('zoom-out').onclick=()=>zoomButton(1/1.2);byId('reset-view').onclick=resetView;byId('print-plan').onclick=()=>window.print();
+function matrixPoint(node,x,y){return new DOMPoint(x,y).matrixTransform(node.getScreenCTM().inverse())}
+function rootPoint(x,y){return matrixPoint(svg,x,y)}
+function svgPoint(x,y){return matrixPoint(viewport,x,y)}
+const snap=v=>Math.round(v/state.guideUnit)*state.guideUnit; // 1-inch placement increments
+function refreshScale(){
+  const minor=state.guideUnit*6,major=minor*4;
+  const m=byId('minorGrid'),g=byId('majorGrid');
+  for(const [p,n] of [[m,minor],[g,major]]){p.setAttribute('width',n);p.setAttribute('height',n);p.querySelector('path').setAttribute('d',`M ${n} 0 L 0 0 0 ${n}`)}
+  g.querySelector('rect').setAttribute('width',major);g.querySelector('rect').setAttribute('height',major);
+  byId('scale-status').textContent=state.calibrated?'Calibrated · grid 6″':'Approximate · grid 6″';
+  byId('reset-scale').hidden=!state.calibrated;
+  document.querySelectorAll('#fixtures-layer .fixture').forEach(f=>{
+    f.innerHTML=fixtureMarkup(f.dataset.type)+clearanceMarkup(f.dataset.type);
+    updateFixture(f);
+  });
+}
+function endCalibration(){
+ state.calibration=null;byId('scale-preview').replaceChildren();byId('scale-prompt').hidden=true;
+ if(byId('scale-dialog').open)byId('scale-dialog').close();
+}
+byId('calibrate-scale').onclick=()=>{
+  if(state.calibration){endCalibration();return}
+  setMode('select');state.calibration={};
+  byId('scale-prompt').hidden=false;
+  byId('scale-instruction').textContent='Tap the first endpoint of a measured span.';
+};
+byId('cancel-scale').onclick=endCalibration;
+byId('cancel-scale-form').onclick=endCalibration;
+byId('scale-dialog').addEventListener('cancel',endCalibration);
+byId('reset-scale').onclick=()=>{endCalibration();state.guideUnit=DEFAULT_SCALE;state.calibrated=false;refreshScale();saveSettings()};
+wrap.addEventListener('pointerdown',e=>{
+ if(!state.calibration)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const p=svgPoint(e.clientX,e.clientY);
+ const first=state.calibration.first;
+ if(!first){
+   state.calibration.first=p;
+   byId('scale-preview').innerHTML=`<circle class="snap-dot" cx="${p.x}" cy="${p.y}" r="6"/>`;
+   byId('scale-instruction').textContent='Tap the second endpoint of the same span.';
+   return;
+ }
+ const distance=Math.hypot(p.x-first.x,p.y-first.y);
+ if(distance<3){byId('scale-instruction').textContent='Choose a second point farther away.';return}
+ state.calibration.distance=distance;
+ byId('scale-preview').innerHTML=`<path class="clear-entry" d="M${first.x} ${first.y} L${p.x} ${p.y}"/><circle class="snap-dot" cx="${first.x}" cy="${first.y}" r="6"/><circle class="snap-dot" cx="${p.x}" cy="${p.y}" r="6"/>`;
+ byId('scale-inches').value='';byId('scale-error').hidden=true;byId('scale-dialog').showModal();
+},true);
+byId('scale-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const units=state.calibration?.distance/Number(byId('scale-inches').value);
+ if(!Number.isFinite(units)||units<.25||units>80){byId('scale-error').hidden=false;return}
+ state.guideUnit=units;state.calibrated=true;endCalibration();refreshScale();saveSettings();
+});
+refreshScale();
 
 function tip(text,linger=1400){const el=byId('mode-tip');el.textContent=text;el.classList.add('show');clearTimeout(tip.t);tip.t=setTimeout(()=>el.classList.remove('show'),linger)}
 function setMode(mode){state.mode=mode;state.wallStart=null;clearPreview();deselect();
@@ -412,13 +498,17 @@ function wallTap(p){
 }
 
 function fixtureMarkup(type){
+ const factor=fixtureFactor(type);
+ return `<g class="fixture-symbol" transform="scale(${factor})">${baseFixtureMarkup(type)}</g>`;
+}
+function fixtureFactor(type){return type==='shower'?30*state.guideUnit/96:state.guideUnit/DEFAULT_SCALE}
+function baseFixtureMarkup(type){
  if(type==='sink') return `<rect class="fixture-body" x="-38" y="-28" width="76" height="56" rx="10"/><ellipse class="fixture-detail" cx="0" cy="3" rx="24" ry="14"/><circle class="fixture-detail" cx="0" cy="-17" r="4"/><text class="fixture-label" x="0" y="50">SINK</text>`;
  if(type==='toilet') return `<rect class="fixture-body" x="-28" y="-44" width="56" height="30" rx="7"/><ellipse class="fixture-body" cx="0" cy="8" rx="33" ry="39"/><ellipse class="fixture-detail" cx="0" cy="8" rx="19" ry="25"/><text class="fixture-label" x="0" y="66">TOILET</text>`;
  return `<rect class="fixture-body" x="-48" y="-48" width="96" height="96" rx="5"/><path class="fixture-detail" d="M-40 38 L38 -40 M-38 -40 L40 38"/><circle class="fixture-detail" cx="28" cy="28" r="6"/><text class="fixture-label" x="0" y="70">SHOWER</text>`;
 }
-// The base drawing is schematic. Use its overall width as a nominal scale
-// for overlays; existing wall positions and dimension labels remain untouched.
-const GUIDE_UNIT=1250/316.5;
+// The base drawing is schematic. Its overall width sets the initial scale
+// until the user calibrates their working area.
 function guideLabel(x,y,label){
   return `<text class="clear-text" x="${x}" y="${y}" dominant-baseline="central" data-upright="true">${label}</text>`;
 }
@@ -426,7 +516,7 @@ function hGuide(x1,x2,y,cls='clear-dim'){
   return `<path class="${cls}" d="M${x1} ${y-4}v8 M${x1} ${y}H${x2} M${x2} ${y-4}v8"/>`;
 }
 function clearanceMarkup(type){
-  const inch=n=>Math.round(n*GUIDE_UNIT*100)/100;
+  const inch=n=>n*state.guideUnit;
   if(type==='shower'){
     const side=inch(15), entry=inch(11), depth=inch(24);
     return `<g class="fixture-clearance" aria-hidden="true">
@@ -438,7 +528,7 @@ function clearanceMarkup(type){
       ${guideLabel(0,side+depth-18,'24″ in front')}
     </g>`;
   }
-  const front=type==='toilet'?47:28, back=type==='toilet'?-44:-28;
+  const factor=fixtureFactor(type),front=(type==='toilet'?47:28)*factor,back=(type==='toilet'?-44:-28)*factor;
   const side=inch(15), depth=inch(21), labelY=back-14;
   return `<g class="fixture-clearance" aria-hidden="true">
     <rect class="clear-zone" x="${-side}" y="${front}" width="${2*side}" height="${depth}"/>
@@ -451,7 +541,7 @@ function clearanceMarkup(type){
 }
 function makeFixture(type,x=1050,y=600,rot=0,record=true){
   if(record)checkpoint();
-  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=snap(x);g.dataset.y=snap(y);g.dataset.rot=rot;g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
   g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false};checkpoint()});
   g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY);g.dataset.x=snap(state.drag.origX+p.x-state.drag.startX);g.dataset.y=snap(state.drag.origY+p.y-state.drag.startY);state.drag.moved=true;updateFixture(g)});
   const end=e=>{if(state.drag?.el===g){state.drag=null;saveLayout(false)}};
@@ -489,7 +579,7 @@ document.querySelectorAll('#changeable-layer .changeable').forEach((el,i)=>{
   el.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();select(el)})
 });
 
-wrap.addEventListener('wheel',e=>{e.preventDefault();const p=svgPoint(e.clientX,e.clientY);zoomAt(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false});
+wrap.addEventListener('wheel',e=>{e.preventDefault();const p=rootPoint(e.clientX,e.clientY);zoomAt(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false});
 wrap.addEventListener('pointerdown',e=>{
   if(e.target.closest?.('.fixture,.user-wall-item,#changeable-layer'))return;
   const p=svgPoint(e.clientX,e.clientY);
@@ -499,10 +589,15 @@ wrap.addEventListener('pointerdown',e=>{
 wrap.addEventListener('pointermove',e=>{
   if(state.mode==='wall'){previewWall(svgPoint(e.clientX,e.clientY));return}
   if(!state.pointers.has(e.pointerId))return;const old=state.pointers.get(e.pointerId);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(state.pointers.size===1){const rect=svg.getBoundingClientRect();state.x+=(e.clientX-old.x)*1600/rect.width;state.y+=(e.clientY-old.y)*1040/rect.height;apply()}
-  else if(state.pointers.size===2){const pts=[...state.pointers.values()],d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(state.pinchDistance){const p=svgPoint((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2);zoomAt(d/state.pinchDistance,p.x,p.y)}state.pinchDistance=d}
+  if(state.pointers.size===1){
+    const a=rootPoint(old.x,old.y),b=rootPoint(e.clientX,e.clientY);state.x+=b.x-a.x;state.y+=b.y-a.y;apply();
+  }else if(state.pointers.size===2){
+    const pts=[...state.pointers.values()],d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),p=rootPoint((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2);
+    if(state.pinchDistance&&d>0){state.x+=p.x-state.pinchCenter.x;state.y+=p.y-state.pinchCenter.y;zoomAt(d/state.pinchDistance,p.x,p.y)}
+    state.pinchDistance=d;state.pinchCenter=p;
+  }
 });
-function endPointer(e){state.pointers.delete(e.pointerId);if(state.pointers.size<2)state.pinchDistance=null;if(!state.pointers.size)wrap.classList.remove('dragging')}
+function endPointer(e){state.pointers.delete(e.pointerId);if(state.pointers.size<2){state.pinchDistance=null;state.pinchCenter=null;}if(!state.pointers.size)wrap.classList.remove('dragging')}
 wrap.addEventListener('pointerup',endPointer);wrap.addEventListener('pointercancel',endPointer);
 
 const rooms=[
@@ -510,14 +605,14 @@ const rooms=[
 {name:'Closet',x:585,y:355,w:145,h:295,note:'Closet area · shown 54.5″ wide and 65″ deep.'},{name:'Niche',x:585,y:650,w:145,h:85,note:'Niche · shown depth 24″.'},
 {name:'Hallway',x:500,y:735,w:305,h:100,note:'Hallway · shown width 36″.'},{name:'Bedroom',x:730,y:355,w:700,h:480,note:'Bedroom · shown depth 132″.'}
 ];
-const info=byId('room-info');rooms.forEach(r=>{const rect=document.createElementNS(NS,'rect');Object.entries({x:r.x,y:r.y,width:r.w,height:r.h,class:'room-zone','aria-label':r.name}).forEach(([k,v])=>rect.setAttribute(k,v));rect.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();document.querySelectorAll('.room-zone').forEach(z=>z.classList.remove('selected'));rect.classList.add('selected');info.textContent=r.note;info.classList.add('show')});viewport.insertBefore(rect,viewport.firstChild)});
+const info=byId('room-info');rooms.forEach(r=>{const rect=document.createElementNS(NS,'rect');Object.entries({x:r.x,y:r.y,width:r.w,height:r.h,class:'room-zone','aria-label':r.name}).forEach(([k,v])=>rect.setAttribute(k,v));rect.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();document.querySelectorAll('.room-zone').forEach(z=>z.classList.remove('selected'));rect.classList.add('selected');info.textContent=r.note;info.classList.add('show')});viewport.insertBefore(rect,byId('scale-preview'))});
 document.querySelectorAll('.room-label').forEach(label=>label.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();const room=rooms.find(r=>r.name.toUpperCase()===label.textContent.trim().toUpperCase());if(room)[...document.querySelectorAll('.room-zone')].find(z=>z.getAttribute('aria-label')===room.name)?.dispatchEvent(new Event('click',{bubbles:true}))}));
 
 document.addEventListener('keydown',e=>{if(['INPUT','BUTTON'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo()}
- else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')rotateSelected();else if(k==='escape'){state.wallStart=null;clearPreview();setMode('select')}
- else if(k==='+'||k==='=')zoomAt(1.2);else if(k==='-')zoomAt(1/1.2);else if(k==='0')resetView();else if(k==='g')byId('toggle-grid').click();else if(k==='d')byId('toggle-dimensions').click();else if(k==='w')byId('toggle-walls').click();else if(k==='o')byId('toggle-doors').click();else if(k==='l')byId('toggle-legend').click()
+ else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')rotateSelected();else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
+ else if(k==='+'||k==='=')zoomButton(1.2);else if(k==='-')zoomButton(1/1.2);else if(k==='0')resetView();else if(k==='g')byId('toggle-grid').click();else if(k==='d')byId('toggle-dimensions').click();else if(k==='w')byId('toggle-walls').click();else if(k==='o')byId('toggle-doors').click();else if(k==='l')byId('toggle-legend').click()
 });
 const stored=localStorage.getItem('floorPlanEditorLayout');if(stored){try{restore(JSON.parse(stored))}catch(e){console.warn(e)}}updateUndoButtons();apply();
 </script>
