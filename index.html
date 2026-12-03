@@ -31,6 +31,10 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .tool-btn:disabled{opacity:.4;cursor:not-allowed}
 .appliance-select{min-width:145px;min-height:44px;font-size:16px;font-weight:700;padding:6px 26px 6px 10px;background:#fff;color:#242424;border:1px solid #d6d6d1;border-radius:10px;cursor:pointer;flex:0 0 auto}
 .fixture:focus-visible .fixture-body{stroke:#1265bc}
+.door-object{cursor:move;touch-action:none}
+.door-hit{fill:none;stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;pointer-events:stroke}
+.door-object.selected :is(.door-line,.door-arc),.door-object:focus-visible :is(.door-line,.door-arc){stroke:#971126;filter:drop-shadow(0 0 4px #e85f77)}
+#doors-layer.is-hidden .door-hit{pointer-events:none}
 .selection-panel-header{display:flex;justify-content:space-between;align-items:center;flex:1 0 100%;gap:10px}
 .selection-panel-header[hidden]{display:none}
 .selection-panel-header .tool-btn{min-height:44px}
@@ -159,28 +163,8 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
         <path class="wall changeable" d="M730 735 V760" />
       </g>
 
-      <!-- Doors -->
-      <g id="doors-layer">
-        <!-- lower left entry door -->
-        <path class="door-line" d="M180 735 H105" />
-        <path class="door-arc" d="M105 815 A80 80 0 0 1 180 735" />
-        <path class="door-line" d="M105 815 H180" />
-
-        <!-- utility / hallway door -->
-        <path class="door-line" d="M500 735 V665" />
-        <path class="door-arc" d="M500 665 A70 70 0 0 1 570 735" />
-        <path class="door-line" d="M570 735 V665" />
-
-        <!-- closet top door -->
-        <path class="door-line" d="M730 365 H800" />
-        <path class="door-arc" d="M800 365 A70 70 0 0 1 730 435" />
-        <path class="door-line" d="M730 435 V365" />
-
-        <!-- bedroom/hall door -->
-        <path class="door-line" d="M730 835 H805" />
-        <path class="door-arc" d="M805 835 A75 75 0 0 0 730 760" />
-        <path class="door-line" d="M730 760 V835" />
-      </g>
+      <!-- Door symbols are created from the original sketch positions in script. -->
+      <g id="doors-layer"></g>
 
       <!-- stairs -->
       <g>
@@ -357,10 +341,10 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   <dialog class="scale-dialog" id="fixture-size-dialog" aria-labelledby="fixture-size-title">
     <form id="fixture-size-form">
       <h2 id="fixture-size-title">Fixture size</h2>
-      <p>Enter the footprint in inches. Width is side to side; depth is back to front, before rotation.</p>
+      <p id="size-explanation">Enter the footprint in inches. Width is side to side; depth is back to front, before rotation.</p>
       <div class="fixture-size-fields">
         <label>Width (in)<input id="fixture-width" type="number" inputmode="decimal" min="1" max="600" step="any" required></label>
-        <label>Depth (in)<input id="fixture-depth" type="number" inputmode="decimal" min="1" max="600" step="any" required></label>
+        <label id="depth-field">Depth (in)<input id="fixture-depth" type="number" inputmode="decimal" min="1" max="600" step="any" required></label>
       </div>
       <div class="scale-actions">
         <button class="tool-btn" id="fixture-size-defaults" type="button">Use default</button>
@@ -391,7 +375,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   </div>
   <div class="room-info" id="room-info" role="status"></div>
 </main>
-<footer class="help">Appliances: tap to select, drag to move, double-tap to edit · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
+<footer class="help">Doors and appliances: tap to select, drag to move, double-tap to edit · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
 </div>
 <script>
 const svg=document.getElementById('floor-plan'), viewport=document.getElementById('viewport'), wrap=document.getElementById('plan-wrap');
@@ -440,9 +424,8 @@ function refreshScale(){
   g.querySelector('rect').setAttribute('width',major);g.querySelector('rect').setAttribute('height',major);
   byId('scale-status').textContent=state.calibrated?'Calibrated · grid 6″':'Approximate · grid 6″';
   byId('reset-scale').hidden=!state.calibrated;
-  document.querySelectorAll('#fixtures-layer .fixture').forEach(f=>{
-    renderFixture(f);
-  });
+  document.querySelectorAll('#fixtures-layer .fixture').forEach(renderFixture);
+  document.querySelectorAll('#doors-layer .door-object').forEach(renderDoor);
 }
 function endCalibration(){
  state.calibration=null;byId('scale-preview').replaceChildren();byId('scale-prompt').hidden=true;
@@ -492,11 +475,12 @@ function serialize(){
   return {
     userWalls:[...document.querySelectorAll('#user-walls .editor-wall')].map(w=>({x1:+w.dataset.x1,y1:+w.dataset.y1,x2:+w.dataset.x2,y2:+w.dataset.y2})),
     fixtures:[...document.querySelectorAll('#fixtures-layer .fixture')].map(f=>({type:f.dataset.type,x:+f.dataset.x,y:+f.dataset.y,rot:+f.dataset.rot,mirrored:f.dataset.mirrored==='true',width:+f.dataset.width,depth:+f.dataset.depth})),
+    doors:[...document.querySelectorAll('#doors-layer .door-object')].map(g=>({key:g.dataset.doorId,x:+g.dataset.x,y:+g.dataset.y,rot:+g.dataset.rot,mirrored:g.dataset.mirrored==='true',width:g.dataset.width?+g.dataset.width:null})),
     hiddenExisting:[...document.querySelectorAll('#changeable-layer .changeable[data-editor-id].is-deleted')].map(e=>e.dataset.editorId)
   };
 }
 function restore(data){
-  byId('user-walls').innerHTML='';byId('fixtures-layer').innerHTML='';
+  byId('user-walls').innerHTML='';byId('fixtures-layer').innerHTML='';restoreDoors(data?.doors);
   document.querySelectorAll('#changeable-layer .changeable[data-editor-id]').forEach(e=>e.classList.remove('is-deleted','is-hidden'));
   (data?.hiddenExisting||[]).forEach(id=>document.querySelector(`#changeable-layer [data-editor-id="${id}"]`)?.classList.add('is-deleted','is-hidden'));
   (data?.userWalls||[]).forEach(w=>makeWall(w.x1,w.y1,w.x2,w.y2,false));
@@ -606,8 +590,14 @@ function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false,width,de
   const spec=FIXTURES[type];
   if(record)checkpoint();
   const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.dataset.mirrored=String(mirrored);g.dataset.width=validSize(width,spec.width);g.dataset.depth=validSize(depth,spec.depth);renderFixture(g);byId('fixtures-layer').append(g);
+  bindAdjustable(g,spec.name+' appliance');
+  saveLayout(false);return g;
+}
+function isAdjustable(el){return !!el?.matches('.fixture,.door-object')}
+function itemName(el){return el.classList.contains('door-object')?DOORS[el.dataset.doorId].name:FIXTURES[el.dataset.type].name}
+function bindAdjustable(g,name){
   g.setAttribute('tabindex','0');g.setAttribute('role','button');
-  g.setAttribute('aria-label',spec.name+' appliance. Enter opens settings.');
+  g.setAttribute('aria-label',name+'. Enter opens settings.');
   g.setAttribute('aria-controls','selection-panel');g.setAttribute('aria-expanded','false');
   g.addEventListener('pointerdown',e=>{
     if(state.mode!=='select'||!e.isPrimary||e.button!==0||state.drag)return;
@@ -657,7 +647,6 @@ function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false,width,de
     e.preventDefault();e.stopPropagation();lastFixtureTap=null;select(g,e.key==='Enter');
     if(e.key==='Enter')byId('resize-fixture').focus({preventScroll:true});
   });
-  saveLayout(false);return g;
 }
 function updateFixture(g){
   const rotation=Number(g.dataset.rot)||0, mirrored=g.dataset.mirrored==='true';
@@ -677,8 +666,43 @@ byId('add-appliance').addEventListener('change',e=>{
   tip('Drag to move · double-tap to edit');
 });
 
+const DOORS=Object.freeze({
+ entry:{name:'Entry door',x:180,y:735,span:75,lines:['M0 0 H-75','M-75 80 H0'],arc:'M-75 80 A80 80 0 0 1 0 0'},
+ utility:{name:'Utility door',x:500,y:735,span:70,lines:['M0 0 V-70','M70 0 V-70'],arc:'M0 -70 A70 70 0 0 1 70 0'},
+ closet:{name:'Closet door',x:730,y:365,span:70,lines:['M0 0 H70','M0 70 V0'],arc:'M70 0 A70 70 0 0 1 0 70'},
+ bedroom:{name:'Bedroom door',x:730,y:835,span:75,lines:['M0 0 H75','M0 -75 V0'],arc:'M75 0 A75 75 0 0 0 0 -75'}
+});
+const NOMINAL_DOOR_WIDTH=30;
+function makeDoor(data){
+ const spec=Object.hasOwn(DOORS,data?.key)?DOORS[data.key]:null;if(!spec)return;
+ const g=document.createElementNS(NS,'g');g.setAttribute('class','door-object');
+ Object.assign(g.dataset,{doorId:data.key,x:Number.isFinite(data.x)?data.x:spec.x,y:Number.isFinite(data.y)?data.y:spec.y,
+   rot:Number.isFinite(data.rot)?data.rot:0,mirrored:String(data.mirrored===true),width:validSize(data.width,'')});
+ renderDoor(g);bindAdjustable(g,spec.name);
+ g.setAttribute('tabindex',byId('toggle-doors').checked?'0':'-1');
+ byId('doors-layer').append(g);
+}
+function renderDoor(g){
+ const spec=DOORS[g.dataset.doorId],width=Number(g.dataset.width);
+ const factor=width?width*state.guideUnit/spec.span:1;
+ const paths=[spec.lines[0],spec.arc,spec.lines[1]];
+ g.innerHTML=`<g transform="scale(${factor})">${paths.map(d=>`<path class="door-hit" d="${d}"/>`).join('')}${paths.map((d,i)=>`<path class="${i===1?'door-arc':'door-line'}" d="${d}"/>`).join('')}</g>`;
+ updateFixture(g);
+}
+function restoreDoors(savedDoors){
+ byId('doors-layer').replaceChildren();
+ const layout=Array.isArray(savedDoors)?savedDoors:Object.keys(DOORS).map(key=>({key}));
+ layout.forEach(makeDoor);
+}
+byId('toggle-doors').addEventListener('change',e=>{
+ if(!e.target.checked&&state.selected?.classList.contains('door-object'))deselect();
+ byId('doors-layer').querySelectorAll('.door-object').forEach(g=>g.setAttribute('tabindex',e.target.checked?'0':'-1'));
+});
+
 function updateSelectionClearance(){
  const label=byId('selection-clearance'), type=state.selected?.dataset.type;
+ const door=state.selected?.classList.contains('door-object');
+ if(door){label.hidden=false;label.textContent='Door symbols move separately from walls and wall openings.';return}
  label.hidden=!clearanceToggle.checked||!type;
  label.textContent=type==='tub'?'Tub: the shaded strip shows a 21″ planning guide along the open side. Verify access against the finished layout.':type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
   '15″ from centerline to each side obstruction · 21″ clear in front. Check 30″ center to center for adjacent toilet/lavatory.';
@@ -687,18 +711,18 @@ function select(el,openTools=false){
  const previous=state.selected;
  if(previous!==el){
    previous?.classList.remove('selected');
-   if(previous?.classList.contains('fixture'))previous.setAttribute('aria-expanded','false');
+   if(isAdjustable(previous))previous.setAttribute('aria-expanded','false');
    lastFixtureTap=null;
  }
  state.selected=el;el.classList.add('selected');
- const isFixture=el.classList.contains('fixture');
- const show=!!openTools&&isFixture;
- byId('selection-panel').hidden=isFixture&&!show;
+ const adjustable=isAdjustable(el);
+ const show=!!openTools&&adjustable;
+ byId('selection-panel').hidden=adjustable&&!show;
  byId('fixture-actions').hidden=!show;
  byId('fixture-panel-header').hidden=!show;
- if(isFixture)el.setAttribute('aria-expanded',String(show));
+ if(adjustable)el.setAttribute('aria-expanded',String(show));
  if(show){
-   byId('fixture-panel-title').textContent=FIXTURES[el.dataset.type].name+' settings';
+   byId('fixture-panel-title').textContent=itemName(el)+' settings';
    updateSizeButton();updateSelectionClearance();
    byId('mode-tip').classList.remove('show');
  }else updateSelectionClearance();
@@ -706,27 +730,41 @@ function select(el,openTools=false){
 function deselect(){
  const previous=state.selected;
  previous?.classList.remove('selected');
- if(previous?.classList.contains('fixture'))previous.setAttribute('aria-expanded','false');
+ if(isAdjustable(previous))previous.setAttribute('aria-expanded','false');
  state.selected=null;lastFixtureTap=null;pendingFixturePopup=null;byId('selection-panel').hidden=true;
 }
 byId('close-fixture-tools').onclick=()=>{
- const el=state.selected;if(!el?.classList.contains('fixture'))return;
+ const el=state.selected;if(!isAdjustable(el))return;
  lastFixtureTap=null;select(el);el.focus({preventScroll:true});
 };
 const sizeDialog=byId('fixture-size-dialog');
 let sizingFixture=null;
 function updateSizeButton(){
- const el=state.selected;if(!el?.classList.contains('fixture'))return;
- byId('resize-fixture').textContent=`Edit size · ${el.dataset.width}″ × ${el.dataset.depth}″`;
+ const el=state.selected;if(!isAdjustable(el))return;
+ byId('resize-fixture').textContent=el.classList.contains('door-object')
+   ? `Edit width · ${el.dataset.width||NOMINAL_DOOR_WIDTH}″${el.dataset.width?'':' nominal'}`
+   : `Edit size · ${el.dataset.width}″ × ${el.dataset.depth}″`;
 }
 byId('resize-fixture').onclick=()=>{
- const el=state.selected;if(!el?.classList.contains('fixture'))return;
+ const el=state.selected;if(!isAdjustable(el))return;
  sizingFixture=el;
- byId('fixture-size-title').textContent=FIXTURES[el.dataset.type].name+' size';
- byId('fixture-width').value=el.dataset.width;byId('fixture-depth').value=el.dataset.depth;
+ const isDoor=el.classList.contains('door-object');
+ byId('fixture-size-title').textContent=itemName(el)+(isDoor?' width':' size');
+ byId('size-explanation').textContent=isDoor?'Enter the door width in inches. The symbol resizes around its hinge using the drawing scale.':'Enter the footprint in inches. Width is side to side; depth is back to front, before rotation.';
+ byId('depth-field').hidden=isDoor;
+ byId('fixture-depth').disabled=isDoor;
+ byId('fixture-size-defaults').textContent=isDoor?'Restore sketch width':'Use default';
+ byId('fixture-width').value=el.dataset.width||(isDoor?NOMINAL_DOOR_WIDTH:'');
+ byId('fixture-depth').value=isDoor?'':el.dataset.depth;
  sizeDialog.showModal();
 };
 byId('fixture-size-defaults').onclick=()=>{
+ if(sizingFixture?.classList.contains('door-object')){
+   if(sizingFixture.dataset.width){
+     checkpoint();sizingFixture.dataset.width='';renderDoor(sizingFixture);updateSizeButton();saveLayout(false);
+   }
+   sizeDialog.close();return;
+ }
  const defaults=FIXTURES[sizingFixture?.dataset.type];if(!defaults)return;
  byId('fixture-width').value=defaults.width;byId('fixture-depth').value=defaults.depth;
 };
@@ -736,7 +774,12 @@ byId('fixture-size-form').addEventListener('submit',e=>{
  e.preventDefault();
  const el=sizingFixture;
  const width=validSize(byId('fixture-width').valueAsNumber,null),depth=validSize(byId('fixture-depth').valueAsNumber,null);
- if(!el?.isConnected||width===null||depth===null)return;
+ if(!el?.isConnected||width===null)return;
+ if(el.classList.contains('door-object')){
+   if(width!==+el.dataset.width){checkpoint();el.dataset.width=width;renderDoor(el);updateSizeButton();saveLayout(false)}
+   sizeDialog.close();return;
+ }
+ if(depth===null)return;
  if(width!==+el.dataset.width||depth!==+el.dataset.depth){
    checkpoint();el.dataset.width=width;el.dataset.depth=depth;
    renderFixture(el);updateSizeButton();saveLayout(false);
@@ -745,12 +788,12 @@ byId('fixture-size-form').addEventListener('submit',e=>{
 });
 function deleteSelected(){
   const el=state.selected;if(!el)return;checkpoint();
-  if(el.classList.contains('fixture'))el.remove();
+  if(isAdjustable(el))el.remove();
   else if(el.classList.contains('editor-wall'))el.parentElement.remove();
   else if(el.classList.contains('changeable'))el.classList.add('is-deleted','is-hidden');
   deselect();saveLayout(false);tip('Deleted')}
 function orientSelected(action){
-  const el=state.selected;if(!el?.classList.contains('fixture'))return;
+  const el=state.selected;if(!isAdjustable(el))return;
   checkpoint();
   const angle=Number(el.dataset.rot)||0;
   // Plan-axis reflections invert the current angle as well as toggling parity.
@@ -770,7 +813,7 @@ document.querySelectorAll('#changeable-layer .changeable').forEach((el,i)=>{
 
 wrap.addEventListener('wheel',e=>{e.preventDefault();const p=rootPoint(e.clientX,e.clientY);zoomAt(e.deltaY<0?1.12:1/1.12,p.x,p.y)},{passive:false});
 wrap.addEventListener('pointerdown',e=>{
-  if(e.target.closest?.('.fixture,.user-wall-item,#changeable-layer'))return;
+  if(e.target.closest?.('.fixture,.user-wall-item,#changeable-layer')||(state.mode==='select'&&e.target.closest?.('.door-object')))return;
   const p=svgPoint(e.clientX,e.clientY);
   if(state.mode==='wall'){e.preventDefault();e.stopPropagation();wallTap(p);return}
   deselect();wrap.setPointerCapture(e.pointerId);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});wrap.classList.add('dragging')
@@ -798,7 +841,7 @@ const info=byId('room-info');rooms.forEach(r=>{const rect=document.createElement
 document.querySelectorAll('.room-label').forEach(label=>label.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();const room=rooms.find(r=>r.name.toUpperCase()===label.textContent.trim().toUpperCase());if(room)[...document.querySelectorAll('.room-zone')].find(z=>z.getAttribute('aria-label')===room.name)?.dispatchEvent(new Event('click',{bubbles:true}))}));
 
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!byId('fixture-size-dialog').open&&!byId('scale-dialog').open&&!byId('selection-panel').hidden&&state.selected?.classList.contains('fixture')){
+ if(e.key==='Escape'&&!byId('fixture-size-dialog').open&&!byId('scale-dialog').open&&!byId('selection-panel').hidden&&isAdjustable(state.selected)){
    e.preventDefault();byId('close-fixture-tools').click();return;
  }
  if(['INPUT','BUTTON','SELECT'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();
@@ -807,6 +850,7 @@ document.addEventListener('keydown',e=>{
  else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')orientSelected(e.shiftKey?'left':'right');else if(k==='m')orientSelected(e.shiftKey?'vertical':'horizontal');else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
  else if(k==='+'||k==='=')zoomButton(1.2);else if(k==='-')zoomButton(1/1.2);else if(k==='0')resetView();else if(k==='g')byId('toggle-grid').click();else if(k==='d')byId('toggle-dimensions').click();else if(k==='w')byId('toggle-walls').click();else if(k==='o')byId('toggle-doors').click();else if(k==='l')byId('toggle-legend').click()
 });
+restoreDoors();
 refreshScale();
 const stored=localStorage.getItem('floorPlanEditorLayout');if(stored){try{restore(JSON.parse(stored))}catch(e){console.warn(e)}}updateUndoButtons();apply();
 </script>
