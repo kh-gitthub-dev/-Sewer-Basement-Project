@@ -29,7 +29,11 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .tool-btn.active{background:#171717;color:#fff;border-color:#171717}
 .tool-btn.danger{color:#a01820}
 .tool-btn:disabled{opacity:.4;cursor:not-allowed}
-.fixture-btn{min-width:72px}
+.appliance-select{min-width:145px;min-height:44px;font-size:16px;font-weight:700;padding:6px 26px 6px 10px;background:#fff;color:#242424;border:1px solid #d6d6d1;border-radius:10px;cursor:pointer;flex:0 0 auto}
+.fixture:focus-visible .fixture-body{stroke:#1265bc}
+.selection-panel-header{display:flex;justify-content:space-between;align-items:center;flex:1 0 100%;gap:10px}
+.selection-panel-header[hidden]{display:none}
+.selection-panel-header .tool-btn{min-height:44px}
 .editor-wall{stroke:var(--orange);stroke-width:12;fill:none;stroke-linecap:square;cursor:pointer}
 .editor-wall.selected,.changeable.selected{stroke:#111;filter:drop-shadow(0 0 5px rgba(242,140,24,.8))}
 .wall-hit{stroke:transparent;stroke-width:30;fill:none;cursor:pointer}
@@ -97,10 +101,13 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   <div class="editor-tools" aria-label="Editing tools">
     <button class="tool-btn active" id="tool-select" title="Select and move items">SELECT</button>
     <button class="tool-btn" id="tool-wall" title="Tap two points to draw an orange wall">ADD WALL</button>
-    <button class="tool-btn fixture-btn" id="add-sink">+ SINK</button>
-    <button class="tool-btn fixture-btn" id="add-tub">+ TUB</button>
-    <button class="tool-btn fixture-btn" id="add-toilet">+ TOILET</button>
-    <button class="tool-btn fixture-btn" id="add-shower">+ SHOWER</button>
+    <select class="appliance-select" id="add-appliance" aria-label="Add appliance">
+      <option value="">+ Add appliance</option>
+      <option value="sink">Sink</option>
+      <option value="toilet">Toilet</option>
+      <option value="shower">Shower</option>
+      <option value="tub">Bathtub</option>
+    </select>
     <button class="tool-btn" id="undo" title="Undo">UNDO</button>
     <button class="tool-btn" id="redo" title="Redo">REDO</button>
     <button class="tool-btn" id="save-layout" title="Save this layout in this browser">SAVE</button>
@@ -333,6 +340,10 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 </svg></div>
 
   <div class="selection-panel" id="selection-panel" role="group" aria-label="Selected item tools" hidden>
+    <div class="selection-panel-header" id="fixture-panel-header" hidden>
+      <strong id="fixture-panel-title">Appliance settings</strong>
+      <button class="tool-btn" id="close-fixture-tools" type="button">Done</button>
+    </div>
     <div class="fixture-actions" id="fixture-actions" role="group" aria-label="Fixture tools" hidden>
       <button class="tool-btn fixture-size-button" id="resize-fixture" type="button">Edit size</button>
       <button class="tool-btn" id="rotate-left" aria-label="Rotate left 90 degrees" title="Rotate left 90° (Shift+R)">↶ Rotate left</button>
@@ -380,7 +391,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   </div>
   <div class="room-info" id="room-info" role="status"></div>
 </main>
-<footer class="help">Edit: Select a fixture to move, rotate, flip, or delete it · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
+<footer class="help">Appliances: tap to select, drag to move, double-tap to edit · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
 </div>
 <script>
 const svg=document.getElementById('floor-plan'), viewport=document.getElementById('viewport'), wrap=document.getElementById('plan-wrap');
@@ -588,17 +599,64 @@ function clearanceMarkup(type,{width,front,back}){
     ${guideLabel(0,front+depth-18,'21″ in front')}
   </g>`;
 }
+let lastFixtureTap=null,pendingFixturePopup=null;
+const DOUBLE_TAP_MS=420, DOUBLE_TAP_RADIUS=24, DRAG_SLOP=6;
 function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false,width,depth){
   if(!Object.hasOwn(FIXTURES,type))return null;
   const spec=FIXTURES[type];
   if(record)checkpoint();
   const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.dataset.mirrored=String(mirrored);g.dataset.width=validSize(width,spec.width);g.dataset.depth=validSize(depth,spec.depth);renderFixture(g);byId('fixtures-layer').append(g);
-  g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false}});
-  g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY),dx=p.x-state.drag.startX,dy=p.y-state.drag.startY;
-    if(!state.drag.moved){if(Math.hypot(dx,dy)<state.guideUnit*.65)return;checkpoint();state.drag.moved=true}
-    g.dataset.x=snap(state.drag.origX+dx);g.dataset.y=snap(state.drag.origY+dy);updateFixture(g)});
-  const end=e=>{if(state.drag?.el===g){state.drag=null;saveLayout(false)}};
-  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');
+  g.setAttribute('aria-label',spec.name+' appliance. Enter opens settings.');
+  g.setAttribute('aria-controls','selection-panel');g.setAttribute('aria-expanded','false');
+  g.addEventListener('pointerdown',e=>{
+    if(state.mode!=='select'||!e.isPrimary||e.button!==0||state.drag)return;
+    e.stopPropagation();pendingFixturePopup=null;g.setPointerCapture(e.pointerId);select(g);
+    const p=svgPoint(e.clientX,e.clientY);
+    state.drag={el:g,pointerId:e.pointerId,startX:p.x,startY:p.y,clientX:e.clientX,clientY:e.clientY,startedAt:e.timeStamp,origX:+g.dataset.x,origY:+g.dataset.y,moved:false};
+  });
+  g.addEventListener('pointermove',e=>{
+    const d=state.drag;if(d?.el!==g||d.pointerId!==e.pointerId)return;
+    e.stopPropagation();
+    if(!d.moved){
+      if(Math.hypot(e.clientX-d.clientX,e.clientY-d.clientY)<DRAG_SLOP)return;
+      checkpoint();d.moved=true;lastFixtureTap=null;
+    }
+    const p=svgPoint(e.clientX,e.clientY);
+    g.dataset.x=snap(d.origX+p.x-d.startX);g.dataset.y=snap(d.origY+p.y-d.startY);updateFixture(g);
+  });
+  g.addEventListener('pointerup',e=>{
+    const d=state.drag;if(d?.el!==g||d.pointerId!==e.pointerId)return;
+    state.drag=null;
+    if(d.moved){saveLayout(false);return}
+    if(e.timeStamp-d.startedAt>DOUBLE_TAP_MS||Math.hypot(e.clientX-d.clientX,e.clientY-d.clientY)>=DRAG_SLOP){lastFixtureTap=null;return}
+    const last=lastFixtureTap;
+    if(last?.el===g&&last.pointerType===e.pointerType&&e.timeStamp-last.time<=DOUBLE_TAP_MS&&
+       Math.hypot(e.clientX-last.x,e.clientY-last.y)<=DOUBLE_TAP_RADIUS){
+      lastFixtureTap=null;pendingFixturePopup=g;
+    }else{
+      lastFixtureTap={el:g,pointerType:e.pointerType,time:e.timeStamp,x:e.clientX,y:e.clientY};
+      tip(e.pointerType==='mouse'?'Drag to move · double-click for settings':'Drag to move · double-tap for settings');
+    }
+  });
+  // Open after the gesture's click targets the fixture, not on pointerup.
+  // Otherwise a touch click can land on a toolbar button that just appeared.
+  g.addEventListener('click',e=>{
+    if(pendingFixturePopup!==g||state.selected!==g)return;
+    e.stopPropagation();pendingFixturePopup=null;select(g,true);
+  });
+  function cancelFixturePointer(e){
+    if(state.drag?.el!==g||state.drag.pointerId!==e.pointerId)return;
+    if(state.drag.moved)saveLayout(false);
+    state.drag=null;lastFixtureTap=null;
+  }
+  g.addEventListener('pointercancel',cancelFixturePointer);
+  g.addEventListener('lostpointercapture',cancelFixturePointer);
+  g.addEventListener('keydown',e=>{
+    if(state.mode!=='select'||(e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();e.stopPropagation();lastFixtureTap=null;select(g,e.key==='Enter');
+    if(e.key==='Enter')byId('resize-fixture').focus({preventScroll:true});
+  });
   saveLayout(false);return g;
 }
 function updateFixture(g){
@@ -611,9 +669,13 @@ function updateFixture(g){
       : `rotate(${-rotation} ${x} ${y})`);
   });
 }
-for(const type of Object.keys(FIXTURES))byId('add-'+type).onclick=()=>{
-  setMode('select');makeFixture(type);tip('Tap the fixture to edit its size, rotate, or flip it');
-};
+byId('add-appliance').addEventListener('change',e=>{
+  const type=e.target.value;e.target.value='';
+  if(!Object.hasOwn(FIXTURES,type))return;
+  endCalibration();setMode('select');
+  const fixture=makeFixture(type);select(fixture);
+  tip('Drag to move · double-tap to edit');
+});
 
 function updateSelectionClearance(){
  const label=byId('selection-clearance'), type=state.selected?.dataset.type;
@@ -621,8 +683,36 @@ function updateSelectionClearance(){
  label.textContent=type==='tub'?'Tub: the shaded strip shows a 21″ planning guide along the open side. Verify access against the finished layout.':type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
   '15″ from centerline to each side obstruction · 21″ clear in front. Check 30″ center to center for adjacent toilet/lavatory.';
 }
-function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;byId('fixture-actions').hidden=!el.classList.contains('fixture');updateSizeButton();updateSelectionClearance()}
-function deselect(){state.selected?.classList.remove('selected');state.selected=null;byId('selection-panel').hidden=true}
+function select(el,openTools=false){
+ const previous=state.selected;
+ if(previous!==el){
+   previous?.classList.remove('selected');
+   if(previous?.classList.contains('fixture'))previous.setAttribute('aria-expanded','false');
+   lastFixtureTap=null;
+ }
+ state.selected=el;el.classList.add('selected');
+ const isFixture=el.classList.contains('fixture');
+ const show=!!openTools&&isFixture;
+ byId('selection-panel').hidden=isFixture&&!show;
+ byId('fixture-actions').hidden=!show;
+ byId('fixture-panel-header').hidden=!show;
+ if(isFixture)el.setAttribute('aria-expanded',String(show));
+ if(show){
+   byId('fixture-panel-title').textContent=FIXTURES[el.dataset.type].name+' settings';
+   updateSizeButton();updateSelectionClearance();
+   byId('mode-tip').classList.remove('show');
+ }else updateSelectionClearance();
+}
+function deselect(){
+ const previous=state.selected;
+ previous?.classList.remove('selected');
+ if(previous?.classList.contains('fixture'))previous.setAttribute('aria-expanded','false');
+ state.selected=null;lastFixtureTap=null;pendingFixturePopup=null;byId('selection-panel').hidden=true;
+}
+byId('close-fixture-tools').onclick=()=>{
+ const el=state.selected;if(!el?.classList.contains('fixture'))return;
+ lastFixtureTap=null;select(el);el.focus({preventScroll:true});
+};
 const sizeDialog=byId('fixture-size-dialog');
 let sizingFixture=null;
 function updateSizeButton(){
@@ -707,7 +797,11 @@ const rooms=[
 const info=byId('room-info');rooms.forEach(r=>{const rect=document.createElementNS(NS,'rect');Object.entries({x:r.x,y:r.y,width:r.w,height:r.h,class:'room-zone','aria-label':r.name}).forEach(([k,v])=>rect.setAttribute(k,v));rect.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();document.querySelectorAll('.room-zone').forEach(z=>z.classList.remove('selected'));rect.classList.add('selected');info.textContent=r.note;info.classList.add('show')});viewport.insertBefore(rect,byId('scale-preview'))});
 document.querySelectorAll('.room-label').forEach(label=>label.addEventListener('click',e=>{if(state.mode!=='select')return;e.stopPropagation();const room=rooms.find(r=>r.name.toUpperCase()===label.textContent.trim().toUpperCase());if(room)[...document.querySelectorAll('.room-zone')].find(z=>z.getAttribute('aria-label')===room.name)?.dispatchEvent(new Event('click',{bubbles:true}))}));
 
-document.addEventListener('keydown',e=>{if(['INPUT','BUTTON'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!byId('fixture-size-dialog').open&&!byId('scale-dialog').open&&!byId('selection-panel').hidden&&state.selected?.classList.contains('fixture')){
+   e.preventDefault();byId('close-fixture-tools').click();return;
+ }
+ if(['INPUT','BUTTON','SELECT'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo()}
  else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')orientSelected(e.shiftKey?'left':'right');else if(k==='m')orientSelected(e.shiftKey?'vertical':'horizontal');else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
