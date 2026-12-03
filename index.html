@@ -38,9 +38,25 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .fixture .fixture-detail{fill:none;stroke:#2d3748;stroke-width:3}
 .fixture.selected .fixture-body{stroke:#1e63db;filter:drop-shadow(0 0 5px rgba(30,99,219,.6))}
 .fixture-label{font-size:16px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#2d3748}
+.switch.clearances input:checked+.slider{background:#00686b}
+.switch input:focus-visible+.slider{outline:3px solid #1265bc;outline-offset:3px}
+.fixture-clearance,.fixture-clearance *{pointer-events:none}
+#fixtures-layer.clearances-off .fixture-clearance{display:none}
+.clear-zone{fill:#008f9030;stroke:#00686b;stroke-width:2;stroke-dasharray:7 4}
+.clear-side,.clear-dim,.clear-entry{fill:none;stroke:#00686b;stroke-width:2}
+.clear-side{stroke-dasharray:5 4}
+.clear-center{stroke:#00686b;stroke-width:1.4;stroke-dasharray:3 4}
+.clear-entry{stroke-width:3}
+.clear-text{fill:#005457;font:800 15px system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3;stroke-linejoin:round}
+.clear-legend{flex-basis:100%;line-height:1.35}
+.clear-legend[hidden]{display:none}
+.clear-legend .swatch{background:#008f9030;border:1px dashed #00686b;flex:none}
+.clear-legend a{color:#005457}
 .preview-wall{stroke:var(--orange);stroke-width:8;stroke-dasharray:14 10;pointer-events:none}
 .snap-dot{fill:var(--orange);stroke:#fff;stroke-width:3;pointer-events:none}
 .selection-panel{position:absolute;left:16px;top:16px;display:flex;gap:7px;align-items:center;padding:8px;background:rgba(255,255,255,.95);border:1px solid #d6d6d1;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.1);z-index:5}
+.selection-panel{flex-wrap:wrap;max-width:min(320px,calc(100% - 32px))}
+.selection-clearance{flex:1 0 100%;color:#005457;font-size:12px;font-weight:700;line-height:1.35}
 .selection-panel[hidden]{display:none}
 .mode-tip{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:8px 12px;border-radius:9px;background:rgba(23,23,23,.88);color:#fff;font-size:12px;font-weight:700;pointer-events:none;opacity:0;transition:.18s;z-index:6}
 .mode-tip.show{opacity:1}
@@ -56,6 +72,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   <label class="control"><span>CHANGEABLE WALLS</span><span class="switch walls"><input id="toggle-walls" type="checkbox" checked><span class="slider"></span></span></label>
   <label class="control"><span>DOORS</span><span class="switch doors"><input id="toggle-doors" type="checkbox" checked><span class="slider"></span></span></label>
   <label class="control"><span>GRID</span><span class="switch grid"><input id="toggle-grid" type="checkbox"><span class="slider"></span></span></label>
+  <label class="control" title="Show minimum fixture clearance guides"><span>CLEARANCES</span><span class="switch clearances"><input id="toggle-clearances" type="checkbox" checked><span class="slider"></span></span></label>
   <label class="control"><span>LEGEND</span><span class="switch legend-toggle"><input id="toggle-legend" type="checkbox" checked><span class="slider"></span></span></label>
 
   <div class="editor-tools" aria-label="Editing tools">
@@ -293,6 +310,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   <div class="selection-panel" id="selection-panel" hidden>
     <button class="tool-btn" id="rotate-selected">ROTATE</button>
     <button class="tool-btn danger" id="delete-selected">DELETE</button>
+    <div class="selection-clearance" id="selection-clearance" hidden></div>
   </div>
   <div class="mode-tip" id="mode-tip"></div>
   <div class="zoom-dock" aria-label="Zoom controls"><button class="tool-btn" id="zoom-in" aria-label="Zoom in">+</button><button class="tool-btn" id="zoom-out" aria-label="Zoom out">−</button><div class="zoom-readout" id="zoom-readout">100%</div></div>
@@ -301,6 +319,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <div class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Exterior walls</div>
     <div class="legend-item"><span class="swatch" style="background:var(--orange)"></span>Changeable interior walls</div>
     <div class="legend-item"><span class="swatch" style="background:var(--red)"></span>Doors</div>
+    <div class="legend-item clear-legend" id="clearance-legend"><span class="swatch"></span><span>Fixture clearance guides are approximate on this sketch. Verify dimensions between finished surfaces. <a href="https://shop.iccsafe.org/media/wysiwyg/material/4117S24-Sample.pdf#page=8" target="_blank" rel="noopener noreferrer">2024 IRC R327</a></span></div>
   </div>
   <div class="room-info" id="room-info" role="status"></div>
 </main>
@@ -315,12 +334,22 @@ const saved=JSON.parse(localStorage.getItem('floorPlanSettings')||'{}');
 
 function saveSettings(){localStorage.setItem('floorPlanSettings',JSON.stringify({
   dimensions:byId('toggle-dimensions').checked,walls:byId('toggle-walls').checked,
-  doors:byId('toggle-doors').checked,grid:byId('toggle-grid').checked,legend:byId('toggle-legend').checked
+  doors:byId('toggle-doors').checked,grid:byId('toggle-grid').checked,legend:byId('toggle-legend').checked,clearances:byId('toggle-clearances').checked
 }))}
 function bindToggle(id,target){const c=byId(id),el=byId(target),key=id.replace('toggle-','');
   if(saved[key]!==undefined)c.checked=saved[key];
   const update=()=>{el.classList.toggle('is-hidden',!c.checked);saveSettings()};c.addEventListener('change',update);update()}
 bindToggle('toggle-dimensions','dimensions-layer');bindToggle('toggle-walls','changeable-layer');bindToggle('toggle-doors','doors-layer');bindToggle('toggle-grid','grid-layer');bindToggle('toggle-legend','legend-panel');
+const clearanceToggle=byId('toggle-clearances');
+if(typeof saved.clearances==='boolean')clearanceToggle.checked=saved.clearances;
+function updateClearanceVisibility(){
+  byId('fixtures-layer').classList.toggle('clearances-off',!clearanceToggle.checked);
+  byId('clearance-legend').hidden=!clearanceToggle.checked;
+  updateSelectionClearance();
+  saveSettings();
+}
+clearanceToggle.addEventListener('change',updateClearanceVisibility);
+updateClearanceVisibility();
 ['dimensions-layer','changeable-layer','doors-layer'].forEach(id=>byId(id)?.classList.add('layer'));
 
 function apply(){viewport.setAttribute('transform',`translate(${state.x} ${state.y}) scale(${state.scale})`);byId('zoom-readout').textContent=Math.round(state.scale*100)+'%'}
@@ -387,19 +416,64 @@ function fixtureMarkup(type){
  if(type==='toilet') return `<rect class="fixture-body" x="-28" y="-44" width="56" height="30" rx="7"/><ellipse class="fixture-body" cx="0" cy="8" rx="33" ry="39"/><ellipse class="fixture-detail" cx="0" cy="8" rx="19" ry="25"/><text class="fixture-label" x="0" y="66">TOILET</text>`;
  return `<rect class="fixture-body" x="-48" y="-48" width="96" height="96" rx="5"/><path class="fixture-detail" d="M-40 38 L38 -40 M-38 -40 L40 38"/><circle class="fixture-detail" cx="28" cy="28" r="6"/><text class="fixture-label" x="0" y="70">SHOWER</text>`;
 }
+// The base drawing is schematic. Use its overall width as a nominal scale
+// for overlays; existing wall positions and dimension labels remain untouched.
+const GUIDE_UNIT=1250/316.5;
+function guideLabel(x,y,label){
+  return `<text class="clear-text" x="${x}" y="${y}" dominant-baseline="central" data-upright="true">${label}</text>`;
+}
+function hGuide(x1,x2,y,cls='clear-dim'){
+  return `<path class="${cls}" d="M${x1} ${y-4}v8 M${x1} ${y}H${x2} M${x2} ${y-4}v8"/>`;
+}
+function clearanceMarkup(type){
+  const inch=n=>Math.round(n*GUIDE_UNIT*100)/100;
+  if(type==='shower'){
+    const side=inch(15), entry=inch(11), depth=inch(24);
+    return `<g class="fixture-clearance" aria-hidden="true">
+      <rect class="clear-zone" x="${-side}" y="${-side}" width="${2*side}" height="${2*side}"/>
+      <rect class="clear-zone" x="${-entry}" y="${side}" width="${2*entry}" height="${depth}"/>
+      ${hGuide(-entry,entry,side,'clear-entry')}
+      ${guideLabel(0,-side-13,'30″ × 30″ typ. min.')}
+      ${guideLabel(0,side+17,'22″ opening')}
+      ${guideLabel(0,side+depth-18,'24″ in front')}
+    </g>`;
+  }
+  const front=type==='toilet'?47:28, back=type==='toilet'?-44:-28;
+  const side=inch(15), depth=inch(21), labelY=back-14;
+  return `<g class="fixture-clearance" aria-hidden="true">
+    <rect class="clear-zone" x="${-side}" y="${front}" width="${2*side}" height="${depth}"/>
+    <path class="clear-side" d="M${-side} ${labelY}V${front} M${side} ${labelY}V${front}"/>
+    <path class="clear-center" d="M0 ${labelY-6}V${front}"/>
+    ${hGuide(-side,0,labelY)}${hGuide(0,side,labelY)}
+    ${guideLabel(-side/2,labelY-11,'15″')}${guideLabel(side/2,labelY-11,'15″')}
+    ${guideLabel(0,front+depth-18,'21″ in front')}
+  </g>`;
+}
 function makeFixture(type,x=1050,y=600,rot=0,record=true){
   if(record)checkpoint();
-  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=snap(x);g.dataset.y=snap(y);g.dataset.rot=rot;g.innerHTML=fixtureMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=snap(x);g.dataset.y=snap(y);g.dataset.rot=rot;g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
   g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false};checkpoint()});
   g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY);g.dataset.x=snap(state.drag.origX+p.x-state.drag.startX);g.dataset.y=snap(state.drag.origY+p.y-state.drag.startY);state.drag.moved=true;updateFixture(g)});
   const end=e=>{if(state.drag?.el===g){state.drag=null;saveLayout(false)}};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
   saveLayout(false);return g;
 }
-function updateFixture(g){g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) rotate(${g.dataset.rot})`)}
+function updateFixture(g){
+  const rotation=Number(g.dataset.rot)||0;
+  g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) rotate(${rotation})`);
+  g.querySelectorAll('[data-upright]').forEach(label=>{
+    label.setAttribute('transform',`rotate(${-rotation} ${label.getAttribute('x')} ${label.getAttribute('y')})`);
+  });
+}
 byId('add-sink').onclick=()=>{setMode('select');makeFixture('sink')};byId('add-toilet').onclick=()=>{setMode('select');makeFixture('toilet')};byId('add-shower').onclick=()=>{setMode('select');makeFixture('shower')};
 
-function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false}
+function updateSelectionClearance(){
+ const label=byId('selection-clearance'), type=state.selected?.dataset.type;
+ label.hidden=!clearanceToggle.checked||!type;
+ label.textContent=type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
+  '15″ from centerline to each side obstruction · 21″ clear in front. Check 30″ center to center for adjacent toilet/lavatory.';
+}
+function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;updateSelectionClearance()}
 function deselect(){state.selected?.classList.remove('selected');state.selected=null;byId('selection-panel').hidden=true}
 function deleteSelected(){
   const el=state.selected;if(!el)return;checkpoint();
