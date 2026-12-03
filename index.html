@@ -68,6 +68,9 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .snap-dot{fill:var(--orange);stroke:#fff;stroke-width:3;pointer-events:none}
 .selection-panel{position:absolute;left:16px;top:16px;display:flex;gap:7px;align-items:center;padding:8px;background:rgba(255,255,255,.95);border:1px solid #d6d6d1;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.1);z-index:5}
 .selection-panel{flex-wrap:wrap;max-width:min(320px,calc(100% - 32px))}
+.fixture-actions{display:grid;flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fixture-actions[hidden]{display:none}
+.fixture-actions .tool-btn{min-height:44px;white-space:nowrap;padding:6px 10px;font-size:12px}
 .selection-clearance{flex:1 0 100%;color:#005457;font-size:12px;font-weight:700;line-height:1.35}
 .selection-panel[hidden]{display:none}
 .mode-tip{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:8px 12px;border-radius:9px;background:rgba(23,23,23,.88);color:#fff;font-size:12px;font-weight:700;pointer-events:none;opacity:0;transition:.18s;z-index:6}
@@ -324,8 +327,13 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 </g>
 </svg></div>
 
-  <div class="selection-panel" id="selection-panel" hidden>
-    <button class="tool-btn" id="rotate-selected">ROTATE</button>
+  <div class="selection-panel" id="selection-panel" role="group" aria-label="Selected item tools" hidden>
+    <div class="fixture-actions" id="fixture-actions" role="group" aria-label="Fixture orientation" hidden>
+      <button class="tool-btn" id="rotate-left" aria-label="Rotate left 90 degrees" title="Rotate left 90° (Shift+R)">↶ Rotate left</button>
+      <button class="tool-btn" id="rotate-selected" aria-label="Rotate right 90 degrees" title="Rotate right 90° (R)">↷ Rotate right</button>
+      <button class="tool-btn" id="mirror-horizontal" title="Mirror left to right on the plan (M)">Flip left/right</button>
+      <button class="tool-btn" id="mirror-vertical" title="Mirror top to bottom on the plan (Shift+M)">Flip up/down</button>
+    </div>
     <button class="tool-btn danger" id="delete-selected">DELETE</button>
     <div class="selection-clearance" id="selection-clearance" hidden></div>
   </div>
@@ -351,7 +359,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
   </div>
   <div class="room-info" id="room-info" role="status"></div>
 </main>
-<footer class="help">Edit: Select objects to move, rotate, or delete · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
+<footer class="help">Edit: Select a fixture to move, rotate, flip, or delete it · Add Wall, then tap two endpoints · fixtures snap to the grid · changes save in this browser</footer>
 </div>
 <script>
 const svg=document.getElementById('floor-plan'), viewport=document.getElementById('viewport'), wrap=document.getElementById('plan-wrap');
@@ -453,7 +461,7 @@ byId('tool-select').onclick=()=>setMode('select');byId('tool-wall').onclick=()=>
 function serialize(){
   return {
     userWalls:[...document.querySelectorAll('#user-walls .editor-wall')].map(w=>({x1:+w.dataset.x1,y1:+w.dataset.y1,x2:+w.dataset.x2,y2:+w.dataset.y2})),
-    fixtures:[...document.querySelectorAll('#fixtures-layer .fixture')].map(f=>({type:f.dataset.type,x:+f.dataset.x,y:+f.dataset.y,rot:+f.dataset.rot})),
+    fixtures:[...document.querySelectorAll('#fixtures-layer .fixture')].map(f=>({type:f.dataset.type,x:+f.dataset.x,y:+f.dataset.y,rot:+f.dataset.rot,mirrored:f.dataset.mirrored==='true'})),
     hiddenExisting:[...document.querySelectorAll('#changeable-layer .changeable[data-editor-id].is-deleted')].map(e=>e.dataset.editorId)
   };
 }
@@ -462,7 +470,7 @@ function restore(data){
   document.querySelectorAll('#changeable-layer .changeable[data-editor-id]').forEach(e=>e.classList.remove('is-deleted','is-hidden'));
   (data?.hiddenExisting||[]).forEach(id=>document.querySelector(`#changeable-layer [data-editor-id="${id}"]`)?.classList.add('is-deleted','is-hidden'));
   (data?.userWalls||[]).forEach(w=>makeWall(w.x1,w.y1,w.x2,w.y2,false));
-  (data?.fixtures||[]).forEach(f=>makeFixture(f.type,f.x,f.y,f.rot,false));
+  (data?.fixtures||[]).forEach(f=>makeFixture(f.type,f.x,f.y,f.rot,false,f.mirrored===true));
   deselect();saveLayout(false);
 }
 function checkpoint(){state.history.push(JSON.stringify(serialize()));if(state.history.length>60)state.history.shift();state.future=[];updateUndoButtons()}
@@ -538,23 +546,30 @@ function clearanceMarkup(type){
     ${guideLabel(0,front+depth-18,'21″ in front')}
   </g>`;
 }
-function makeFixture(type,x=1050,y=600,rot=0,record=true){
+function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false){
   if(record)checkpoint();
-  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
-  g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false};checkpoint()});
-  g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY);g.dataset.x=snap(state.drag.origX+p.x-state.drag.startX);g.dataset.y=snap(state.drag.origY+p.y-state.drag.startY);state.drag.moved=true;updateFixture(g)});
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.dataset.mirrored=String(mirrored);g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
+  g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false}});
+  g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY),dx=p.x-state.drag.startX,dy=p.y-state.drag.startY;
+    if(!state.drag.moved){if(Math.hypot(dx,dy)<state.guideUnit*.65)return;checkpoint();state.drag.moved=true}
+    g.dataset.x=snap(state.drag.origX+dx);g.dataset.y=snap(state.drag.origY+dy);updateFixture(g)});
   const end=e=>{if(state.drag?.el===g){state.drag=null;saveLayout(false)}};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
   saveLayout(false);return g;
 }
 function updateFixture(g){
-  const rotation=Number(g.dataset.rot)||0;
-  g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) rotate(${rotation})`);
-  g.querySelectorAll('[data-upright]').forEach(label=>{
-    label.setAttribute('transform',`rotate(${-rotation} ${label.getAttribute('x')} ${label.getAttribute('y')})`);
+  const rotation=Number(g.dataset.rot)||0, mirrored=g.dataset.mirrored==='true';
+  g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) rotate(${rotation})${mirrored?' scale(-1 1)':''}`);
+  g.querySelectorAll('[data-upright],.fixture-label').forEach(label=>{
+    const x=Number(label.getAttribute('x')),y=Number(label.getAttribute('y'));
+    label.setAttribute('transform',mirrored
+      ? `translate(${x} ${y}) scale(-1 1) rotate(${-rotation}) translate(${-x} ${-y})`
+      : `rotate(${-rotation} ${x} ${y})`);
   });
 }
-byId('add-sink').onclick=()=>{setMode('select');makeFixture('sink')};byId('add-toilet').onclick=()=>{setMode('select');makeFixture('toilet')};byId('add-shower').onclick=()=>{setMode('select');makeFixture('shower')};
+for(const type of ['sink','toilet','shower'])byId('add-'+type).onclick=()=>{
+  setMode('select');makeFixture(type);tip('Tap the fixture to rotate or flip it');
+};
 
 function updateSelectionClearance(){
  const label=byId('selection-clearance'), type=state.selected?.dataset.type;
@@ -562,7 +577,7 @@ function updateSelectionClearance(){
  label.textContent=type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
   '15″ from centerline to each side obstruction · 21″ clear in front. Check 30″ center to center for adjacent toilet/lavatory.';
 }
-function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;updateSelectionClearance()}
+function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;byId('fixture-actions').hidden=!el.classList.contains('fixture');updateSelectionClearance()}
 function deselect(){state.selected?.classList.remove('selected');state.selected=null;byId('selection-panel').hidden=true}
 function deleteSelected(){
   const el=state.selected;if(!el)return;checkpoint();
@@ -570,8 +585,19 @@ function deleteSelected(){
   else if(el.classList.contains('editor-wall'))el.parentElement.remove();
   else if(el.classList.contains('changeable'))el.classList.add('is-deleted','is-hidden');
   deselect();saveLayout(false);tip('Deleted')}
-function rotateSelected(){const el=state.selected;if(!el||!el.classList.contains('fixture')){tip('Rotation applies to fixtures');return}checkpoint();el.dataset.rot=(+el.dataset.rot+90)%360;updateFixture(el);saveLayout(false)}
-byId('delete-selected').onclick=deleteSelected;byId('rotate-selected').onclick=rotateSelected;
+function orientSelected(action){
+  const el=state.selected;if(!el?.classList.contains('fixture'))return;
+  checkpoint();
+  const angle=Number(el.dataset.rot)||0;
+  // Plan-axis reflections invert the current angle as well as toggling parity.
+  const next=({left:angle-90,right:angle+90,horizontal:-angle,vertical:180-angle})[action];
+  el.dataset.rot=((next%360)+360)%360;
+  if(action==='horizontal'||action==='vertical')el.dataset.mirrored=String(el.dataset.mirrored!=='true');
+  updateFixture(el);saveLayout(false);
+}
+byId('delete-selected').onclick=deleteSelected;
+for(const [id,action] of [['rotate-left','left'],['rotate-selected','right'],['mirror-horizontal','horizontal'],['mirror-vertical','vertical']])
+  byId(id).onclick=()=>orientSelected(action);
 
 document.querySelectorAll('#changeable-layer .changeable').forEach((el,i)=>{
   el.dataset.editorId='existing-'+i;el.style.cursor='pointer';
@@ -610,7 +636,7 @@ document.querySelectorAll('.room-label').forEach(label=>label.addEventListener('
 document.addEventListener('keydown',e=>{if(['INPUT','BUTTON'].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo()}
- else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')rotateSelected();else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
+ else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')orientSelected(e.shiftKey?'left':'right');else if(k==='m')orientSelected(e.shiftKey?'vertical':'horizontal');else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
  else if(k==='+'||k==='=')zoomButton(1.2);else if(k==='-')zoomButton(1/1.2);else if(k==='0')resetView();else if(k==='g')byId('toggle-grid').click();else if(k==='d')byId('toggle-dimensions').click();else if(k==='w')byId('toggle-walls').click();else if(k==='o')byId('toggle-doors').click();else if(k==='l')byId('toggle-legend').click()
 });
 const stored=localStorage.getItem('floorPlanEditorLayout');if(stored){try{restore(JSON.parse(stored))}catch(e){console.warn(e)}}updateUndoButtons();apply();
