@@ -37,7 +37,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .fixture .fixture-body{fill:#fff;stroke:#2d3748;stroke-width:4}
 .fixture .fixture-detail{fill:none;stroke:#2d3748;stroke-width:3}
 .fixture.selected .fixture-body{stroke:#1e63db;filter:drop-shadow(0 0 5px rgba(30,99,219,.6))}
-.fixture-label{font-size:16px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#2d3748}
+.fixture-label{paint-order:stroke;stroke:#fff;stroke-width:3;stroke-linejoin:round;font-size:16px;font-weight:800;text-anchor:middle;pointer-events:none;fill:#2d3748}
 .switch.clearances input:checked+.slider{background:#00686b}
 .switch input:focus-visible+.slider{outline:3px solid #1265bc;outline-offset:3px}
 .fixture-clearance,.fixture-clearance *{pointer-events:none}
@@ -69,6 +69,10 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 .selection-panel{position:absolute;left:16px;top:16px;display:flex;gap:7px;align-items:center;padding:8px;background:rgba(255,255,255,.95);border:1px solid #d6d6d1;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.1);z-index:5}
 .selection-panel{flex-wrap:wrap;max-width:min(320px,calc(100% - 32px))}
 .fixture-actions{display:grid;flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fixture-size-button{grid-column:1/-1}
+.fixture-size-fields{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.fixture-size-fields label{font-size:13px;font-weight:700}
+.fixture-size-fields input{font-size:16px}
 .fixture-actions[hidden]{display:none}
 .fixture-actions .tool-btn{min-height:44px;white-space:nowrap;padding:6px 10px;font-size:12px}
 .selection-clearance{flex:1 0 100%;color:#005457;font-size:12px;font-weight:700;line-height:1.35}
@@ -94,6 +98,7 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <button class="tool-btn active" id="tool-select" title="Select and move items">SELECT</button>
     <button class="tool-btn" id="tool-wall" title="Tap two points to draw an orange wall">ADD WALL</button>
     <button class="tool-btn fixture-btn" id="add-sink">+ SINK</button>
+    <button class="tool-btn fixture-btn" id="add-tub">+ TUB</button>
     <button class="tool-btn fixture-btn" id="add-toilet">+ TOILET</button>
     <button class="tool-btn fixture-btn" id="add-shower">+ SHOWER</button>
     <button class="tool-btn" id="undo" title="Undo">UNDO</button>
@@ -328,7 +333,8 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
 </svg></div>
 
   <div class="selection-panel" id="selection-panel" role="group" aria-label="Selected item tools" hidden>
-    <div class="fixture-actions" id="fixture-actions" role="group" aria-label="Fixture orientation" hidden>
+    <div class="fixture-actions" id="fixture-actions" role="group" aria-label="Fixture tools" hidden>
+      <button class="tool-btn fixture-size-button" id="resize-fixture" type="button">Edit size</button>
       <button class="tool-btn" id="rotate-left" aria-label="Rotate left 90 degrees" title="Rotate left 90° (Shift+R)">↶ Rotate left</button>
       <button class="tool-btn" id="rotate-selected" aria-label="Rotate right 90 degrees" title="Rotate right 90° (R)">↷ Rotate right</button>
       <button class="tool-btn" id="mirror-horizontal" title="Mirror left to right on the plan (M)">Flip left/right</button>
@@ -337,6 +343,21 @@ svg{width:100%;height:100%;display:block;background:linear-gradient(#fff,#fafafa
     <button class="tool-btn danger" id="delete-selected">DELETE</button>
     <div class="selection-clearance" id="selection-clearance" hidden></div>
   </div>
+  <dialog class="scale-dialog" id="fixture-size-dialog" aria-labelledby="fixture-size-title">
+    <form id="fixture-size-form">
+      <h2 id="fixture-size-title">Fixture size</h2>
+      <p>Enter the footprint in inches. Width is side to side; depth is back to front, before rotation.</p>
+      <div class="fixture-size-fields">
+        <label>Width (in)<input id="fixture-width" type="number" inputmode="decimal" min="1" max="600" step="any" required></label>
+        <label>Depth (in)<input id="fixture-depth" type="number" inputmode="decimal" min="1" max="600" step="any" required></label>
+      </div>
+      <div class="scale-actions">
+        <button class="tool-btn" id="fixture-size-defaults" type="button">Use default</button>
+        <button class="tool-btn" id="fixture-size-cancel" type="button">Cancel</button>
+        <button class="tool-btn" type="submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
   <div id="scale-prompt" hidden><div id="scale-instruction" role="status"></div><button class="tool-btn" id="cancel-scale">CANCEL</button></div>
   <dialog class="scale-dialog" id="scale-dialog" aria-labelledby="scale-heading">
     <form id="scale-form">
@@ -409,8 +430,7 @@ function refreshScale(){
   byId('scale-status').textContent=state.calibrated?'Calibrated · grid 6″':'Approximate · grid 6″';
   byId('reset-scale').hidden=!state.calibrated;
   document.querySelectorAll('#fixtures-layer .fixture').forEach(f=>{
-    f.innerHTML=fixtureMarkup(f.dataset.type)+clearanceMarkup(f.dataset.type);
-    updateFixture(f);
+    renderFixture(f);
   });
 }
 function endCalibration(){
@@ -450,7 +470,6 @@ byId('scale-form').addEventListener('submit',e=>{
  if(!Number.isFinite(units)||units<.25||units>80){byId('scale-error').hidden=false;return}
  state.guideUnit=units;state.calibrated=true;endCalibration();refreshScale();saveSettings();
 });
-refreshScale();
 
 function tip(text,linger=1400){const el=byId('mode-tip');el.textContent=text;el.classList.add('show');clearTimeout(tip.t);tip.t=setTimeout(()=>el.classList.remove('show'),linger)}
 function setMode(mode){state.mode=mode;state.wallStart=null;clearPreview();deselect();
@@ -461,7 +480,7 @@ byId('tool-select').onclick=()=>setMode('select');byId('tool-wall').onclick=()=>
 function serialize(){
   return {
     userWalls:[...document.querySelectorAll('#user-walls .editor-wall')].map(w=>({x1:+w.dataset.x1,y1:+w.dataset.y1,x2:+w.dataset.x2,y2:+w.dataset.y2})),
-    fixtures:[...document.querySelectorAll('#fixtures-layer .fixture')].map(f=>({type:f.dataset.type,x:+f.dataset.x,y:+f.dataset.y,rot:+f.dataset.rot,mirrored:f.dataset.mirrored==='true'})),
+    fixtures:[...document.querySelectorAll('#fixtures-layer .fixture')].map(f=>({type:f.dataset.type,x:+f.dataset.x,y:+f.dataset.y,rot:+f.dataset.rot,mirrored:f.dataset.mirrored==='true',width:+f.dataset.width,depth:+f.dataset.depth})),
     hiddenExisting:[...document.querySelectorAll('#changeable-layer .changeable[data-editor-id].is-deleted')].map(e=>e.dataset.editorId)
   };
 }
@@ -470,7 +489,7 @@ function restore(data){
   document.querySelectorAll('#changeable-layer .changeable[data-editor-id]').forEach(e=>e.classList.remove('is-deleted','is-hidden'));
   (data?.hiddenExisting||[]).forEach(id=>document.querySelector(`#changeable-layer [data-editor-id="${id}"]`)?.classList.add('is-deleted','is-hidden'));
   (data?.userWalls||[]).forEach(w=>makeWall(w.x1,w.y1,w.x2,w.y2,false));
-  (data?.fixtures||[]).forEach(f=>makeFixture(f.type,f.x,f.y,f.rot,false,f.mirrored===true));
+  (data?.fixtures||[]).forEach(f=>makeFixture(f.type,f.x,f.y,f.rot,false,f.mirrored===true,f.width,f.depth));
   deselect();saveLayout(false);
 }
 function checkpoint(){state.history.push(JSON.stringify(serialize()));if(state.history.length>60)state.history.shift();state.future=[];updateUndoButtons()}
@@ -504,15 +523,32 @@ function wallTap(p){
   makeWall(state.wallStart.x,state.wallStart.y,q.x,q.y,true);state.wallStart=null;clearPreview();tip('Wall added · tap another first endpoint')
 }
 
-function fixtureMarkup(type){
- const factor=fixtureFactor(type);
- return `<g class="fixture-symbol" transform="scale(${factor})">${baseFixtureMarkup(type)}</g>`;
+const FIXTURES=Object.freeze({
+  sink:{name:'Sink', width:19.25,depth:14.25,nativeWidth:76,back:-28,front:28},
+  toilet:{name:'Toilet',width:16.75,depth:23,nativeWidth:66,back:-44,front:47},
+  shower:{name:'Shower',width:30,depth:30,nativeWidth:96,back:-48,front:48},
+  tub:{name:'Tub',width:60,depth:30,nativeWidth:120,back:-30,front:30}
+});
+function validSize(value,fallback){return Number.isFinite(value)&&value>=1&&value<=600?value:fallback}
+function fixtureGeometry(type,width,depth){
+ const spec=FIXTURES[type], inches=state.guideUnit;
+ const sx=width*inches/spec.nativeWidth,sy=depth*inches/(spec.front-spec.back);
+ return {sx,sy,width:width*inches,front:spec.front*sy,back:spec.back*sy};
 }
-function fixtureFactor(type){return type==='shower'?30*state.guideUnit/96:state.guideUnit/DEFAULT_SCALE}
+function fixtureMarkup(type,geometry){
+ const {sx,sy,front}=geometry;
+ return `<g class="fixture-symbol" transform="scale(${sx} ${sy})">${baseFixtureMarkup(type)}</g><text class="fixture-label" x="0" y="${front*0.62}" dominant-baseline="central">${FIXTURES[type].name.toUpperCase()}</text>`;
+}
 function baseFixtureMarkup(type){
- if(type==='sink') return `<rect class="fixture-body" x="-38" y="-28" width="76" height="56" rx="10"/><ellipse class="fixture-detail" cx="0" cy="3" rx="24" ry="14"/><circle class="fixture-detail" cx="0" cy="-17" r="4"/><text class="fixture-label" x="0" y="50">SINK</text>`;
- if(type==='toilet') return `<rect class="fixture-body" x="-28" y="-44" width="56" height="30" rx="7"/><ellipse class="fixture-body" cx="0" cy="8" rx="33" ry="39"/><ellipse class="fixture-detail" cx="0" cy="8" rx="19" ry="25"/><text class="fixture-label" x="0" y="66">TOILET</text>`;
- return `<rect class="fixture-body" x="-48" y="-48" width="96" height="96" rx="5"/><path class="fixture-detail" d="M-40 38 L38 -40 M-38 -40 L40 38"/><circle class="fixture-detail" cx="28" cy="28" r="6"/><text class="fixture-label" x="0" y="70">SHOWER</text>`;
+ if(type==='sink') return `<rect class="fixture-body" x="-38" y="-28" width="76" height="56" rx="10"/><ellipse class="fixture-detail" cx="0" cy="3" rx="24" ry="14"/><circle class="fixture-detail" cx="0" cy="-17" r="4"/>`;
+ if(type==='toilet') return `<rect class="fixture-body" x="-28" y="-44" width="56" height="30" rx="7"/><ellipse class="fixture-body" cx="0" cy="8" rx="33" ry="39"/><ellipse class="fixture-detail" cx="0" cy="8" rx="19" ry="25"/>`;
+ if(type==='tub') return `<rect class="fixture-body" x="-60" y="-30" width="120" height="60" rx="5"/><rect class="fixture-detail" x="-51" y="-21" width="102" height="42" rx="17"/><circle class="fixture-detail" cx="35" cy="0" r="4"/>`;
+ return `<rect class="fixture-body" x="-48" y="-48" width="96" height="96" rx="5"/><path class="fixture-detail" d="M-40 38 L38 -40 M-38 -40 L40 38"/><circle class="fixture-detail" cx="28" cy="28" r="6"/>`;
+}
+function renderFixture(g){
+ const {type,width,depth}=g.dataset,geometry=fixtureGeometry(type,+width,+depth);
+ g.innerHTML=fixtureMarkup(type,geometry)+clearanceMarkup(type,geometry);
+ updateFixture(g);
 }
 // The base drawing is schematic. Its overall width sets the initial scale
 // until the user calibrates their working area.
@@ -522,23 +558,29 @@ function guideLabel(x,y,label){
 function hGuide(x1,x2,y,cls='clear-dim'){
   return `<path class="${cls}" d="M${x1} ${y-4}v8 M${x1} ${y}H${x2} M${x2} ${y-4}v8"/>`;
 }
-function clearanceMarkup(type){
+function clearanceMarkup(type,{width,front,back}){
   const inch=n=>n*state.guideUnit;
-  if(type==='shower'){
-    const side=inch(15), entry=inch(11), depth=inch(24);
+  if(type==='tub'){
+    const side=width/2, depth=inch(21);
     return `<g class="fixture-clearance" aria-hidden="true">
-      <rect class="clear-zone" x="${-side}" y="${-side}" width="${2*side}" height="${2*side}"/>
-      <rect class="clear-zone" x="${-entry}" y="${side}" width="${2*entry}" height="${depth}"/>
-      ${hGuide(-entry,entry,side,'clear-entry')}
-      ${guideLabel(0,-side-13,'30″ × 30″ typ. min.')}
-      ${guideLabel(0,side+17,'22″ opening')}
-      ${guideLabel(0,side+depth-18,'24″ in front')}
+      <rect class="clear-zone" x="${-side}" y="${front}" width="${width}" height="${depth}"/>
+      ${guideLabel(0,front+depth/2,'21″ access guide')}
     </g>`;
   }
-  const factor=fixtureFactor(type),front=(type==='toilet'?47:28)*factor,back=(type==='toilet'?-44:-28)*factor;
-  const side=inch(15), depth=inch(21), labelY=back-14;
+  if(type==='shower'){
+    const side=width/2, entry=inch(11), depth=inch(24);
+    return `<g class="fixture-clearance" aria-hidden="true">
+      <rect class="clear-zone" x="${-side}" y="${back}" width="${width}" height="${front-back}"/>
+      <rect class="clear-zone" x="${-entry}" y="${front}" width="${2*entry}" height="${depth}"/>
+      ${hGuide(-entry,entry,front,'clear-entry')}
+      ${guideLabel(0,back-13,'30″ × 30″ typ. min.')}
+      ${guideLabel(0,front+17,'22″ opening')}
+      ${guideLabel(0,front+depth-18,'24″ in front')}
+    </g>`;
+  }
+  const side=inch(15), frontHalfWidth=Math.max(side,width/2), depth=inch(21), labelY=back-14;
   return `<g class="fixture-clearance" aria-hidden="true">
-    <rect class="clear-zone" x="${-side}" y="${front}" width="${2*side}" height="${depth}"/>
+    <rect class="clear-zone" x="${-frontHalfWidth}" y="${front}" width="${2*frontHalfWidth}" height="${depth}"/>
     <path class="clear-side" d="M${-side} ${labelY}V${front} M${side} ${labelY}V${front}"/>
     <path class="clear-center" d="M0 ${labelY-6}V${front}"/>
     ${hGuide(-side,0,labelY)}${hGuide(0,side,labelY)}
@@ -546,9 +588,11 @@ function clearanceMarkup(type){
     ${guideLabel(0,front+depth-18,'21″ in front')}
   </g>`;
 }
-function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false){
+function makeFixture(type,x=1050,y=600,rot=0,record=true,mirrored=false,width,depth){
+  if(!Object.hasOwn(FIXTURES,type))return null;
+  const spec=FIXTURES[type];
   if(record)checkpoint();
-  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.dataset.mirrored=String(mirrored);g.innerHTML=fixtureMarkup(type)+clearanceMarkup(type);updateFixture(g);byId('fixtures-layer').append(g);
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','fixture');g.dataset.type=type;g.dataset.x=x;g.dataset.y=y;g.dataset.rot=rot;g.dataset.mirrored=String(mirrored);g.dataset.width=validSize(width,spec.width);g.dataset.depth=validSize(depth,spec.depth);renderFixture(g);byId('fixtures-layer').append(g);
   g.addEventListener('pointerdown',e=>{if(state.mode!=='select')return;e.stopPropagation();g.setPointerCapture(e.pointerId);select(g);const p=svgPoint(e.clientX,e.clientY);state.drag={el:g,startX:p.x,startY:p.y,origX:+g.dataset.x,origY:+g.dataset.y,moved:false}});
   g.addEventListener('pointermove',e=>{if(!state.drag||state.drag.el!==g)return;e.stopPropagation();const p=svgPoint(e.clientX,e.clientY),dx=p.x-state.drag.startX,dy=p.y-state.drag.startY;
     if(!state.drag.moved){if(Math.hypot(dx,dy)<state.guideUnit*.65)return;checkpoint();state.drag.moved=true}
@@ -567,18 +611,48 @@ function updateFixture(g){
       : `rotate(${-rotation} ${x} ${y})`);
   });
 }
-for(const type of ['sink','toilet','shower'])byId('add-'+type).onclick=()=>{
-  setMode('select');makeFixture(type);tip('Tap the fixture to rotate or flip it');
+for(const type of Object.keys(FIXTURES))byId('add-'+type).onclick=()=>{
+  setMode('select');makeFixture(type);tip('Tap the fixture to edit its size, rotate, or flip it');
 };
 
 function updateSelectionClearance(){
  const label=byId('selection-clearance'), type=state.selected?.dataset.type;
  label.hidden=!clearanceToggle.checked||!type;
- label.textContent=type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
+ label.textContent=type==='tub'?'Tub: the shaded strip shows a 21″ planning guide along the open side. Verify access against the finished layout.':type==='shower'?'Shower: 22″ clear opening · 24″ in front · typically 30″ × 30″ inside.':
   '15″ from centerline to each side obstruction · 21″ clear in front. Check 30″ center to center for adjacent toilet/lavatory.';
 }
-function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;byId('fixture-actions').hidden=!el.classList.contains('fixture');updateSelectionClearance()}
+function select(el){deselect();state.selected=el;el.classList.add('selected');byId('selection-panel').hidden=false;byId('fixture-actions').hidden=!el.classList.contains('fixture');updateSizeButton();updateSelectionClearance()}
 function deselect(){state.selected?.classList.remove('selected');state.selected=null;byId('selection-panel').hidden=true}
+const sizeDialog=byId('fixture-size-dialog');
+let sizingFixture=null;
+function updateSizeButton(){
+ const el=state.selected;if(!el?.classList.contains('fixture'))return;
+ byId('resize-fixture').textContent=`Edit size · ${el.dataset.width}″ × ${el.dataset.depth}″`;
+}
+byId('resize-fixture').onclick=()=>{
+ const el=state.selected;if(!el?.classList.contains('fixture'))return;
+ sizingFixture=el;
+ byId('fixture-size-title').textContent=FIXTURES[el.dataset.type].name+' size';
+ byId('fixture-width').value=el.dataset.width;byId('fixture-depth').value=el.dataset.depth;
+ sizeDialog.showModal();
+};
+byId('fixture-size-defaults').onclick=()=>{
+ const defaults=FIXTURES[sizingFixture?.dataset.type];if(!defaults)return;
+ byId('fixture-width').value=defaults.width;byId('fixture-depth').value=defaults.depth;
+};
+byId('fixture-size-cancel').onclick=()=>sizeDialog.close();
+sizeDialog.addEventListener('close',()=>{sizingFixture=null});
+byId('fixture-size-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const el=sizingFixture;
+ const width=validSize(byId('fixture-width').valueAsNumber,null),depth=validSize(byId('fixture-depth').valueAsNumber,null);
+ if(!el?.isConnected||width===null||depth===null)return;
+ if(width!==+el.dataset.width||depth!==+el.dataset.depth){
+   checkpoint();el.dataset.width=width;el.dataset.depth=depth;
+   renderFixture(el);updateSizeButton();saveLayout(false);
+ }
+ sizeDialog.close();
+});
 function deleteSelected(){
   const el=state.selected;if(!el)return;checkpoint();
   if(el.classList.contains('fixture'))el.remove();
@@ -639,6 +713,7 @@ document.addEventListener('keydown',e=>{if(['INPUT','BUTTON'].includes(document.
  else if(k==='delete'||k==='backspace')deleteSelected();else if(k==='r')orientSelected(e.shiftKey?'left':'right');else if(k==='m')orientSelected(e.shiftKey?'vertical':'horizontal');else if(k==='escape'){endCalibration();state.wallStart=null;clearPreview();setMode('select')}
  else if(k==='+'||k==='=')zoomButton(1.2);else if(k==='-')zoomButton(1/1.2);else if(k==='0')resetView();else if(k==='g')byId('toggle-grid').click();else if(k==='d')byId('toggle-dimensions').click();else if(k==='w')byId('toggle-walls').click();else if(k==='o')byId('toggle-doors').click();else if(k==='l')byId('toggle-legend').click()
 });
+refreshScale();
 const stored=localStorage.getItem('floorPlanEditorLayout');if(stored){try{restore(JSON.parse(stored))}catch(e){console.warn(e)}}updateUndoButtons();apply();
 </script>
 </body></html>
